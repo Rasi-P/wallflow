@@ -1,1 +1,17 @@
-<resources><color name="launcher_background">#ED795C</color></resources>
+<resources>
+    <color name="launcher_background">#ED795C</color>
+    <color name="widget_paper">#FCE9C8</color>
+    <color name="widget_paper_light">#FFF2D9</color>
+    <color name="widget_paper_edge">#F5DBAE</color>
+    <color name="widget_paper_line">#D9BB91</color>
+    <color name="widget_fold_highlight">#FFF5DF</color>
+    <color name="widget_fold_edge">#C49354</color>
+    <color name="widget_surface">#FAF7F1</color>
+    <color name="widget_field">#FFFFFF</color>
+    <color name="widget_ink">#352A24</color>
+    <color name="widget_muted">#715C50</color>
+    <color name="widget_line">#E4DACD</color>
+    <color name="widget_accent">#A64D39</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_ripple">#255C4A40</color>
+</resources>

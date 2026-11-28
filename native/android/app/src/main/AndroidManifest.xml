@@ -24,8 +24,15 @@
                 <data android:scheme="https" android:host="${wallflowHost}" android:path="/auth/native/android/callback" />
             </intent-filter>
         </activity>
+        <activity android:name=".WidgetCaptureActivity" android:exported="false" android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.widgetcapture" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
+            android:theme="@style/WallflowWidgetComposerTheme" />
         <receiver android:name=".CaptureWidget" android:exported="false">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/capture_widget" />
         </receiver>
     </application>

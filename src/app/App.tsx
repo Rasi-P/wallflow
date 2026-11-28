@@ -188,9 +188,9 @@ function BoardWorkspace({ account, onSignIn, onSignOut }: WorkspaceProps) {
       ? <Modal key={note.id} title="Edit sticky note" className="compact-note-modal" onClose={() => useWallStore.getState().finishEditing(true)}
         headerAction={<button type="button" className="primary-button"
           onClick={() => useWallStore.getState().finishEditing()}>Done</button>}>
-        <NoteEditor note={note} anchor={editorAnchor} registerAnchor={registerEditor} compact />
+        <NoteEditor note={note} anchor={editorAnchor} registerAnchor={registerEditor} store={useWallStore} compact />
       </Modal>
-      : <NoteEditor key={note.id} note={note} anchor={editorAnchor} registerAnchor={registerEditor} />)}
+      : <NoteEditor key={note.id} note={note} anchor={editorAnchor} registerAnchor={registerEditor} store={useWallStore} />)}
     {searchOpen && <SearchDialog />}
     {settingsOpen && <SettingsDialog mobile={compact} account={account} onSignIn={onSignIn} onSignOut={onSignOut} />}
     {helpOpen && <HelpDialog compact={compact} />}

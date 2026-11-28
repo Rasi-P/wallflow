@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import type { StickyNoteData } from '../../types/wall'
-import { useWallStore } from '../../stores/wallStore'
+import type { WallStore } from '../../stores/boardStore'
 import { formatReminder, parseReminderInput, reminderInputValue } from '../../utils/reminders'
 
-export function ReminderField({ note }: { note: StickyNoteData }) {
+export function ReminderField({ note, setReminder }: { note: StickyNoteData; setReminder: WallStore['setReminder'] }) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
@@ -22,7 +22,7 @@ export function ReminderField({ note }: { note: StickyNoteData }) {
       setError(true)
       return
     }
-    useWallStore.getState().setReminder(note.id, at)
+    setReminder(note.id, at)
     close()
   }
   return <div className="note-reminder">
@@ -36,6 +36,7 @@ export function ReminderField({ note }: { note: StickyNoteData }) {
     </button>
     {editing && <div className="note-reminder-editor">
       <label>Reminder date and time<input type="datetime-local" value={value} aria-invalid={error || undefined}
+        data-note-unapplied={value && (!reminder || value !== reminderInputValue(reminder.at)) ? '' : undefined}
         onChange={(event) => { setValue(event.target.value); setError(false) }} onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.nativeEvent.isComposing) {
             event.preventDefault()
@@ -44,7 +45,7 @@ export function ReminderField({ note }: { note: StickyNoteData }) {
         }} /></label>
       {error && <p className="task-overdue" role="alert">Enter a valid date and time in your time zone.</p>}
       <div className="note-reminder-actions">
-        {reminder && <button type="button" onClick={() => { useWallStore.getState().setReminder(note.id); close() }}>Remove</button>}
+        {reminder && <button type="button" onClick={() => { setReminder(note.id); close() }}>Remove</button>}
         <button type="button" onClick={save} disabled={!value}>Save reminder</button>
       </div>
     </div>}

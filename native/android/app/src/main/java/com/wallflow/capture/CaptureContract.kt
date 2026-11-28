@@ -23,18 +23,29 @@ internal fun acceptsLink(uri: URI, host: String, path: String): Boolean =
 internal data class Capture(
     val id: String, val project: String, val owner: String, val content: String,
     val board: String?, val checklist: List<String>, val failure: String? = null,
+    val title: String = "",
+    val widgetNote: WidgetNote? = null,
 ) {
     fun belongsTo(project: String, owner: String) = this.project == project && this.owner == owner
+    val usesTitleAsContent get() = title.isNotEmpty() && content.isEmpty() && checklist.isEmpty()
+    val captureContent get() = if (usesTitleAsContent) title else content
+    val titleOperationId get() = UUID.nameUUIDFromBytes("wallflow:capture-title:$id".toByteArray(Charsets.UTF_8)).toString()
 
     companion object {
-        fun create(project: String, owner: String, content: String, board: String?, checklist: String): Capture {
+        fun fromWidget(project: String, owner: String, note: WidgetNote) = Capture(
+            UUID.randomUUID().toString(), project, owner, note.seedBody, null, note.checklist,
+            title = note.title, widgetNote = note,
+        )
+
+        fun create(project: String, owner: String, content: String, board: String?, checklist: String, title: String = ""): Capture {
+            val heading = title.trim()
             val note = content.trim()
             val items = checklist.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
-            require((note.isNotEmpty() || items.isNotEmpty()) && note.length <= 240 &&
+            require(heading.length <= 72 && (heading.isNotEmpty() || note.isNotEmpty() || items.isNotEmpty()) && note.length <= 240 &&
                 items.size <= 24 && items.all { it.length <= 120 }) {
-                "Enter up to 240 characters and up to 24 checklist items of 120 characters each."
+                "Enter a note with up to 72 title characters, 240 description characters, and 24 checklist items of 120 characters each."
             }
-            return Capture(UUID.randomUUID().toString(), project, owner, note, board, items)
+            return Capture(UUID.randomUUID().toString(), project, owner, note, board, items, title = heading)
         }
     }
 }

@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
 import { wallflowPwa } from './src/pwa/build.ts'
 import { checkSupabasePublishableKey, supabaseProjectOrigin, supabasePublicVariables } from './src/auth/supabaseEnvironment.ts'
 
@@ -29,6 +30,10 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       rollupOptions: {
+        ...(mode === 'android' && { input: [
+          fileURLToPath(new URL('./index.html', import.meta.url)),
+          fileURLToPath(new URL('./android-widget.html', import.meta.url)),
+        ] }),
         output: {
           manualChunks: {
             three: ['three'],

@@ -142,6 +142,9 @@ class WallflowApplication : Application() {
         }
         val signedIn = try {
             backend.exchange(codes.single(), pending.getString("verifier")).also(backend::verify)
+        } catch (_: WorkspaceAccessDenied) {
+            show(null, WidgetStatus.SIGN_IN, "Google sign-in completed, but this account cannot open a WALLFLOW workspace.")
+            return@safe
         } catch (_: Exception) {
             show(null, WidgetStatus.SIGN_IN, "Sign-in couldn’t finish. Check your connection and start again.")
             return@safe

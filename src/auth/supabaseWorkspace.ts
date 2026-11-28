@@ -26,8 +26,11 @@ export function createSupabaseWorkspaceApi(client: SupabaseClient) {
   return {
     async open(ownerId: string, signal: AbortSignal): Promise<WorkspacePreview> {
       const parameters = { expected_owner_id: ownerId }
-      const initialized = await client.rpc('initialize_wallflow_workspace', parameters).abortSignal(signal)
-      if (initialized.error?.code === '42501') throw new SupabaseWorkspaceDenied()
+      let initialized = await client.rpc('initialize_wallflow_workspace', parameters).abortSignal(signal)
+      if (initialized.error?.code === '42501' && !signal.aborted) {
+        initialized = await client.rpc('register_wallflow_google_account').abortSignal(signal)
+      }
+      if (initialized.error?.code === '42501' || initialized.error?.code === 'PGRST202') throw new SupabaseWorkspaceDenied()
       if (initialized.error || typeof initialized.data !== 'string') throw new Error('Workspace initialization failed.')
 
       const preview = await client.rpc('read_wallflow_workspace_preview', parameters).abortSignal(signal)

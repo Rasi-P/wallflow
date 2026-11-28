@@ -30,10 +30,10 @@ select 'ok 1 - application tables have RLS and only expected browser read grants
 do $$
 declare
   routine record;
-  allowed_public text[] := array['initialize_wallflow_workspace','read_wallflow_workspace_preview',
+  allowed_public text[] := array['initialize_wallflow_workspace','register_wallflow_google_account','read_wallflow_workspace_preview',
     'read_wallflow_workspace','commit_wallflow_workspace','prepare_wallflow_browser_import',
     'confirm_wallflow_browser_import','recover_wallflow_browser_import','quick_capture_wallflow_note'];
-  allowed_private text[] := array['current_owner_id','initialize_workspace','read_workspace','commit_workspace',
+  allowed_private text[] := array['current_owner_id','initialize_workspace','register_google_account','read_workspace','commit_workspace',
     'prepare_browser_import','confirm_browser_import','recover_browser_import','quick_capture'];
 begin
   for routine in
@@ -75,10 +75,18 @@ do $$
 begin
   if pg_has_role('authenticated','wallflow_workspace_writer','MEMBER')
     or pg_has_role('anon','wallflow_workspace_writer','MEMBER')
+    or pg_has_role('authenticated','wallflow_registration_writer','MEMBER')
+    or pg_has_role('anon','wallflow_registration_writer','MEMBER')
     or has_schema_privilege('authenticated','wallflow_private','CREATE')
     or has_schema_privilege('anon','wallflow_private','USAGE')
+    or has_schema_privilege('wallflow_registration_writer','wallflow_private','CREATE')
+    or has_table_privilege('wallflow_registration_writer','public.profiles','UPDATE,DELETE')
+    or has_table_privilege('wallflow_registration_writer','wallflow_private.google_account_bindings','UPDATE,DELETE')
+    or has_any_column_privilege('wallflow_registration_writer','public.profiles','UPDATE')
+    or has_any_column_privilege('wallflow_registration_writer','wallflow_private.google_account_bindings','UPDATE')
+    or exists (select from pg_roles where rolname='wallflow_registration_writer' and (rolcanlogin or rolbypassrls or rolsuper))
   then raise exception 'Unexpected ability to assume or change a trusted database role.'; end if;
 end;
 $$;
-select 'ok 4 - browser roles cannot assume or change the trusted writer';
+select 'ok 4 - browser roles cannot assume the restricted writers or change their grants';
 rollback;

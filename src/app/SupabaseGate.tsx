@@ -2,12 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import { AuthLoading, SignIn } from '../auth/SignIn.tsx'
 import { createSupabaseAuthApi } from '../auth/supabaseAuth.ts'
-import { getSupabaseClient } from '../auth/supabaseClient.ts'
+import { createWallflowSupabaseClient, getSupabaseClient } from '../auth/supabaseClient.ts'
 import { createSupabaseSession } from '../auth/supabaseSession.ts'
 import { createSupabaseWorkspaceApi } from '../auth/supabaseWorkspace.ts'
 import { exportAccountWorkspace, persistAccountDraft } from '../stores/linkedBoard'
 import { mountSupabaseLinkedBoard } from '../stores/supabaseLinkedBoard'
 import type { MountAccountBoard } from '../stores/linkedBoard'
+import { androidWorkspaceBridge, createAndroidAuthApi, isAndroidWorkspace } from '../native/androidWorkspace'
 
 const Workspace = lazy(() => import('./App').then(({ App }) => ({ default: App })))
 
@@ -19,6 +20,12 @@ function ConnectedWorkspace({ session, mountAccount }: {
   const [deviceOnly, setDeviceOnly] = useState(false)
   useEffect(() => {
     const disconnect = session.connect()
+    const native = androidWorkspaceBridge()
+    const stopNative = native?.subscribe(({ type }) => {
+      if (type === 'resume') session.resume()
+      if (type === 'verify-session') void session.retry()
+    })
+    if (native) void native.request('ready').catch(() => {})
     const recheck = () => {
       if (document.visibilityState === 'visible') session.recheck()
     }
@@ -34,6 +41,7 @@ function ConnectedWorkspace({ session, mountAccount }: {
       for (const event of ['focus', 'online', 'offline']) window.removeEventListener(event, recheck)
       window.removeEventListener('pageshow', onPageShow)
       document.removeEventListener('visibilitychange', recheck)
+      stopNative?.()
       disconnect()
     }
   }, [session])
@@ -59,7 +67,7 @@ function ConnectedWorkspace({ session, mountAccount }: {
   if (state.status !== 'ready') {
     const signInState = state.status === 'blocked' ? { ...state, status: 'error' as const } : state
     return <SignIn state={signInState} onContinue={session.signIn} onRetry={() => void session.retry()}
-      onUseDevice={state.status === 'anonymous' ? () => setDeviceOnly(true) : undefined}
+      onUseDevice={state.status === 'anonymous' && !isAndroidWorkspace() ? () => setDeviceOnly(true) : undefined}
       onExit={state.status === 'anonymous' ? undefined : signOut} exitLabel="Sign out" />
   }
 
@@ -73,15 +81,21 @@ export default function SupabaseGate() {
   const [deviceOnly, setDeviceOnly] = useState(false)
   const [setup] = useState(() => {
     try {
-      const client = getSupabaseClient()
       const project = new URL(import.meta.env.VITE_SUPABASE_URL).origin
+      const native = androidWorkspaceBridge()
+      if (isAndroidWorkspace() && !native) throw new Error('Android workspace bridge unavailable')
+      const android = native && createAndroidAuthApi(native, project)
+      const client = android ? createWallflowSupabaseClient({
+        VITE_SUPABASE_URL: project, VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      }, android.accessToken) : getSupabaseClient()
       const mountAccount: MountAccountBoard = (account, verify) => mountSupabaseLinkedBoard(client, project, account, verify)
-      return { mountAccount, session: createSupabaseSession(createSupabaseAuthApi(client, project), createSupabaseWorkspaceApi(client), {
+      return { mountAccount, session: createSupabaseSession(android?.auth ?? createSupabaseAuthApi(client, project), createSupabaseWorkspaceApi(client), {
         currentUrl: () => window.location.href,
         replacePath: (path) => window.history.replaceState(null, '', path),
       }) }
     } catch {
-      return { notice: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to open your account workspace.' }
+      return { notice: isAndroidWorkspace() ? 'WALLFLOW couldn’t connect to the Android workspace. Reopen the app to retry.' :
+        'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to open your account workspace.' }
     }
   })
   if (setup.session) return <ConnectedWorkspace session={setup.session} mountAccount={setup.mountAccount} />

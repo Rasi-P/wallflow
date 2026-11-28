@@ -3,11 +3,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Modal } from '../components/ui/Modal'
 import { persistAccountDraft } from '../stores/linkedBoard'
 import { installState, requestInstall, subscribeInstall } from './install'
+import { isAndroidWorkspace } from '../native/androidWorkspace'
 
 export function InstallWallflow() {
   const state = useSyncExternalStore(subscribeInstall, installState)
   const [guidance, setGuidance] = useState(false)
-  if (state === 'installed') return null
+  if (state === 'installed' || isAndroidWorkspace()) return null
   return <>
     <button type="button" className="text-button pwa-install" aria-expanded={guidance}
       onClick={() => {

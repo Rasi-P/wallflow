@@ -9,7 +9,7 @@ type SupabaseEnvironment = {
 
 export const supabaseAuthStorageKey = (project: string) => `wallflow-supabase-auth:${new URL(project).origin}`
 
-export function createWallflowSupabaseClient(environment: SupabaseEnvironment): SupabaseClient {
+export function createWallflowSupabaseClient(environment: SupabaseEnvironment, accessToken?: () => Promise<string | null>): SupabaseClient {
   const url = environment.VITE_SUPABASE_URL?.trim()
   const key = environment.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
   if (!url || !key) {
@@ -19,6 +19,7 @@ export function createWallflowSupabaseClient(environment: SupabaseEnvironment): 
   const projectOrigin = supabaseProjectOrigin(url)
   checkSupabasePublishableKey(key)
   return createClient(projectOrigin, key, {
+    accessToken,
     auth: { flowType: 'pkce', detectSessionInUrl: false, storageKey: supabaseAuthStorageKey(projectOrigin) },
   })
 }

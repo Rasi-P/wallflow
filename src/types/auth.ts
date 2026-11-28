@@ -11,6 +11,7 @@ export type SignInState =
   | { status: 'error'; notice: string }
 
 export interface AuthSessionTransport {
+  externalSession?: boolean
   signInWithGoogle(redirectTo: string): Promise<void>
   exchangeCode(code: string): Promise<string>
   currentAccount(): Promise<Account | null>

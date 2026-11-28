@@ -15,6 +15,21 @@ require(configuredKey.isBlank() || configuredKey.matches(Regex("sb_publishable_[
 require(configuredHost.isBlank() || configuredHost.matches(Regex("[A-Za-z0-9.-]+")))
 require(configuredPackage.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")))
 
+val workspaceRoot = rootProject.projectDir.resolve("../..").canonicalFile
+val workspaceAssets = layout.buildDirectory.dir("generated/workspaceAssets")
+val bundleWorkspace = tasks.register<Exec>("bundleWorkspace") {
+    workingDir(workspaceRoot)
+    val destination = workspaceAssets.map { it.dir("wallflow") }
+    inputs.files(workspaceRoot.resolve("src"), workspaceRoot.resolve("public"))
+    inputs.files(listOf("index.html", "vite.config.ts", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json").map(workspaceRoot::resolve))
+    inputs.property("project", configuredProject)
+    inputs.property("publishableKey", configuredKey)
+    outputs.dir(destination)
+    environment("VITE_SUPABASE_URL", configuredProject.ifBlank { "https://unconfigured.invalid" })
+    environment("VITE_SUPABASE_PUBLISHABLE_KEY", configuredKey.ifBlank { "sb_publishable_unconfigured" })
+    commandLine("npm", "run", "build", "--", "--mode", "android", "--outDir", destination.get().asFile.absolutePath, "--emptyOutDir")
+}
+
 android {
     namespace = "com.wallflow.capture"
     compileSdk = 36
@@ -22,8 +37,8 @@ android {
         applicationId = configuredPackage
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["wallflowHost"] = configuredHost.ifBlank { "unconfigured.example" }
         buildConfigField("String", "SUPABASE_URL", quoted(configuredProject.trimEnd('/')))
@@ -31,6 +46,7 @@ android {
         buildConfigField("String", "WEB_HOST", quoted(configuredHost))
     }
     buildFeatures { buildConfig = true }
+    sourceSets["main"].assets.srcDir(workspaceAssets)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -38,7 +54,12 @@ android {
 }
 kotlin { jvmToolchain(17) }
 
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(bundleWorkspace)
+}
+
 dependencies {
+    implementation("androidx.webkit:webkit:1.14.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")

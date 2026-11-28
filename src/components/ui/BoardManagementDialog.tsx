@@ -13,6 +13,7 @@ import {
 import { exportBrowserBoards } from '../../stores/supabaseBrowserImports'
 import { parseBrowserExport, recoveryFileLimit, workspaceBackupFileLimit } from '../../utils/browserRecovery'
 import type { BrowserExportBoard } from '../../utils/browserRecovery'
+import { androidWorkspaceBridge } from '../../native/androidWorkspace'
 
 type Screen = 'manage' | 'create' | 'rename' | 'delete' | 'session-only' | 'import'
 
@@ -35,6 +36,8 @@ export function BoardManagementDialog({ boardId, boardName, canDelete, onClose }
   const [selected, setSelected] = useState<string[]>([])
   const [exportEntries, setExportEntries] = useState<BrowserExportBoard[]>()
   const [connecting, setConnecting] = useState(false)
+  const [choosingFile, setChoosingFile] = useState(false)
+  const native = androidWorkspaceBridge()
   const account = useLinkedBoard((s) => s.account)
   const importCount = useLinkedBoard((s) => s.importCount ?? 0)
   const hasRecovery = useLinkedBoard((s) => s.hasRecovery)
@@ -146,7 +149,21 @@ export function BoardManagementDialog({ boardId, boardName, canDelete, onClose }
     }
   }
 
-  return <Modal title={titles[screen]} onClose={() => { if (!connecting) onClose() }} className="board-management-dialog">
+  async function chooseAndroidBackup(limit: number, review: (file: File) => Promise<void>) {
+    if (!native || choosingFile || connecting) return
+    setChoosingFile(true)
+    setError('')
+    try {
+      const text = await native.request('import', { limit }, 180_000)
+      if (typeof text === 'string') await review(new File([text], 'wallflow-backup.json', { type: 'application/json' }))
+    } catch {
+      setError('WALLFLOW couldn’t read this file. Check its size and try again.')
+    } finally {
+      setChoosingFile(false)
+    }
+  }
+
+  return <Modal title={titles[screen]} onClose={() => { if (!connecting && !choosingFile) onClose() }} className="board-management-dialog">
     <div ref={content}>
       {screen === 'manage' && <>
         <p className="board-management-summary"><strong>{boardName}</strong></p>
@@ -161,19 +178,23 @@ export function BoardManagementDialog({ boardId, boardName, canDelete, onClose }
         {linked && accountMessage && <p className="board-management-error" role="alert">{accountMessage}</p>}
         {!linked && <button type="button" className="text-button" onClick={() => void downloadBrowserBoards()}>Export browser boards</button>}
         {linked && <div className="board-management-options">
+          {native ? <button type="button" className="text-button" disabled={choosingFile || connecting}
+            onClick={() => void chooseAndroidBackup(recoveryFileLimit, reviewExport)}>Import browser export</button> :
           <label>Import browser export <input type="file" accept="application/json,.json"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ''
               if (file) void reviewExport(file)
-            }} /></label>
+            }} /></label>}
           <button type="button" className="text-button" onClick={exportAccountWorkspace}>Export account workspace</button>
+          {native ? <button type="button" className="text-button" disabled={choosingFile || connecting}
+            onClick={() => void chooseAndroidBackup(workspaceBackupFileLimit, restoreBackup)}>Restore workspace backup</button> :
           <label>Restore workspace backup <input type="file" accept="application/json,.json" disabled={connecting}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ''
               if (file) void restoreBackup(file)
-            }} /></label>
+            }} /></label>}
         </div>}
         {linked && (status === 'unsaved' || status === 'conflict') && <button type="button" className="text-button" onClick={exportAccountWorkspace}>Download unsaved changes</button>}
         {linked && (status === 'unsaved' || status === 'unavailable' || status === 'offline') && <button type="button" className="text-button" onClick={() => void retryLinkedBoard()}>

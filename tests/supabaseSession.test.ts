@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { setImmediate, setTimeout } from 'node:timers/promises'
 import test from 'node:test'
+import { createClient } from '@supabase/supabase-js'
 import { createSupabaseAuthApi } from '../src/auth/supabaseAuth.ts'
 import { createWallflowSupabaseClient } from '../src/auth/supabaseClient.ts'
 import { createSupabaseSession } from '../src/auth/supabaseSession.ts'
-import { SupabaseWorkspaceDenied } from '../src/auth/supabaseWorkspace.ts'
+import { createSupabaseWorkspaceApi, SupabaseWorkspaceDenied } from '../src/auth/supabaseWorkspace.ts'
 
 const origins = ['http://localhost:5173', 'https://wallflow-staging.example.invalid']
 
@@ -122,6 +123,53 @@ test('the Google adapter asks the provider to show the account chooser', async (
   const signIn = t.mock.method(client.auth, 'signInWithOAuth', async () => ({ data: { provider: 'google', url: null }, error: null }))
   await createSupabaseAuthApi(client).signInWithGoogle(redirectTo)
   assert.deepEqual(signIn.mock.calls[0].arguments, [{ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } }])
+})
+
+function workspaceApiFixture(responses: { status: number; body: unknown }[]) {
+  const calls: { path: string; parameters: unknown }[] = []
+  const client = createClient('http://127.0.0.1:55321', 'sb_publishable_test_fixture', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async (input, init) => {
+      calls.push({ path: new URL(String(input)).pathname.split('/').at(-1)!, parameters: JSON.parse(String(init?.body)) })
+      const response = responses.shift()
+      assert.ok(response, 'Unexpected workspace request')
+      return Response.json(response.body, { status: response.status })
+    } },
+  })
+  return { workspace: createSupabaseWorkspaceApi(client), calls }
+}
+
+test('workspace registration follows explicit eligibility denial and verifies the same owner preview', async () => {
+  const preview = fixture().workspaceFor('owner-a')
+  const setup = workspaceApiFixture([
+    { status: 403, body: { code: '42501' } }, { status: 200, body: preview.id }, { status: 200, body: preview },
+  ])
+  assert.deepEqual(await setup.workspace.open('owner-a', AbortSignal.timeout(1000)), preview)
+  assert.deepEqual(setup.calls, [
+    { path: 'initialize_wallflow_workspace', parameters: { expected_owner_id: 'owner-a' } },
+    { path: 'register_wallflow_google_account', parameters: {} },
+    { path: 'read_wallflow_workspace_preview', parameters: { expected_owner_id: 'owner-a' } },
+  ])
+  const mismatched = workspaceApiFixture([
+    { status: 403, body: { code: '42501' } }, { status: 200, body: 'other-workspace' }, { status: 200, body: preview },
+  ])
+  await assert.rejects(mismatched.workspace.open('owner-a', AbortSignal.timeout(1000)), /Workspace preview could not be verified/)
+})
+
+test('existing workspaces bypass registration and unavailable or denied registration stays blocked', async () => {
+  const preview = fixture().workspaceFor('owner-a')
+  const existing = workspaceApiFixture([{ status: 200, body: preview.id }, { status: 200, body: preview }])
+  assert.deepEqual(await existing.workspace.open('owner-a', AbortSignal.timeout(1000)), preview)
+  assert.deepEqual(existing.calls.map(({ path }) => path), ['initialize_wallflow_workspace', 'read_wallflow_workspace_preview'])
+
+  for (const [status, code] of [[403, '42501'], [404, 'PGRST202']] as const) {
+    const denied = workspaceApiFixture([{ status: 403, body: { code: '42501' } }, { status, body: { code } }])
+    await assert.rejects(denied.workspace.open('owner-a', AbortSignal.timeout(1000)), SupabaseWorkspaceDenied)
+    assert.equal(denied.calls.length, 2)
+  }
+  const offline = workspaceApiFixture([{ status: 503, body: { code: 'unavailable' } }])
+  await assert.rejects(offline.workspace.open('owner-a', AbortSignal.timeout(1000)), /Workspace initialization failed/)
+  assert.equal(offline.calls.length, 1)
 })
 
 test('account changes conceal the previous workspace and discard an in-flight read', async (t) => {

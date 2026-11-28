@@ -31,7 +31,8 @@ const admin = createClient(origin, localAdminKey, options)
 const testClient = () => createClient(origin, publicKey, options)
 const databaseContainer = process.env.WALLFLOW_LOCAL_DB_CONTAINER ?? 'supabase_db_wallflow-supabase-foundation'
 assert.ok(['supabase_db_wallflow-supabase-foundation', 'supabase_db_wallflow-m4-rehearsal',
-  'supabase_db_wallflow-m5-parity', 'supabase_db_wallflow-m5-verify', 'supabase_db_wallflow-supabase-only-test', 'supabase_db_wallflow-retirement-test', 'supabase_db_wallflow-widget-tests'].includes(databaseContainer))
+  'supabase_db_wallflow-m5-parity', 'supabase_db_wallflow-m5-verify', 'supabase_db_wallflow-supabase-only-test', 'supabase_db_wallflow-retirement-test',
+  'supabase_db_wallflow-widget-tests', 'supabase_db_wallflow-registration-test'].includes(databaseContainer))
 
 function localSql(statement: string) {
   execFileSync('docker', [
@@ -342,6 +343,69 @@ test('local Supabase Auth sessions enforce Data API ownership, refresh, revocati
   assert.deepEqual(disabled.data, [])
   requireSuccess((await admin.auth.admin.updateUserById(b.id, { ban_duration: '1h' })).error, 'Ban the synthetic account')
   assert.equal((await testClient().auth.signInWithPassword({ email: b.email, password: b.password })).error?.code, 'user_banned')
+})
+
+test('Google registration is safe across concurrent Auth sessions and isolates new workspaces', async (t) => {
+  const a = await createAccount(t)
+  const b = await createAccount(t)
+  const anotherDevice = testClient()
+  requireSuccess((await anotherDevice.auth.signInWithPassword({ email: a.email, password: a.password })).error, 'Open a second local Auth session')
+  const signal = () => AbortSignal.timeout(15_000)
+  const register = 'register_wallflow_google_account'
+  assert.equal((await testClient().rpc(register)).error?.code, '42501')
+  await assert.rejects(a.workspace.open(a.id, signal()), SupabaseWorkspaceDenied)
+
+  // The local Auth sessions are real. Substitute managed Google identity rows so
+  // the database contract can be exercised without a hosted OAuth provider.
+  localSql(`update auth.identities set provider = 'google', provider_id = user_id::text,
+    identity_data = jsonb_build_object('sub', user_id::text)
+    where user_id in (${sqlUuid(a.id)}, ${sqlUuid(b.id)}) and provider = 'email';`)
+
+  const [first, repeated, second] = await Promise.all([
+    a.workspace.open(a.id, signal()), createSupabaseWorkspaceApi(anotherDevice).open(a.id, signal()), b.workspace.open(b.id, signal()),
+  ])
+  assert.deepEqual(first, repeated)
+  assert.notEqual(first.id, second.id)
+  assert.notEqual(first.activeBoardId, second.activeBoardId)
+
+  for (const [account, workspace, other] of [[a, first, b], [b, second, a]] as const) {
+    const retried = await account.client.rpc(register)
+    requireSuccess(retried.error, 'Retry registration')
+    assert.equal(retried.data, workspace.id)
+    const workspaces = await account.client.from('workspaces').select('id,owner_id')
+    requireSuccess(workspaces.error, 'Read the new workspace under RLS')
+    assert.deepEqual(workspaces.data, [{ id: workspace.id, owner_id: account.id }])
+    const boards = await account.client.from('boards').select('id')
+    requireSuccess(boards.error, 'Read the initial board under RLS')
+    assert.deepEqual(boards.data, [{ id: workspace.activeBoardId }])
+    const preferences = await account.client.from('board_preferences').select('board_id')
+    requireSuccess(preferences.error, 'Read the initial preferences under RLS')
+    assert.deepEqual(preferences.data, [{ board_id: workspace.activeBoardId }])
+    assert.equal((await account.client.from('boards').update({ name: 'Disallowed' }).eq('owner_id', other.id)).error?.code, '42501')
+    const foreign = createSupabaseWorkspaceCommands(account.client, other.id, signal())
+    await assert.rejects(foreign.quickCapture(randomUUID(), 'Blocked'), { reason: 'auth' })
+  }
+
+  const topic = `wallflow-workspace:${a.id}`
+  const ownerChannel = anotherDevice.channel(topic, { config: { private: true } })
+  const foreignChannel = b.client.channel(topic, { config: { private: true } })
+  t.after(async () => { await Promise.all([anotherDevice.removeChannel(ownerChannel), b.client.removeChannel(foreignChannel)]) })
+  const event = Promise.withResolvers<string>()
+  ownerChannel.on('broadcast', { event: 'workspace_revision' }, ({ payload }) => event.resolve(payload.revision))
+  const connect = (channel: typeof ownerChannel) => new Promise<string>((resolve) => channel.subscribe(resolve, 8_000))
+  assert.deepEqual(await Promise.all([connect(ownerChannel), connect(foreignChannel)]), ['SUBSCRIBED', 'CHANNEL_ERROR'])
+
+  const owner = createSupabaseWorkspaceCommands(a.client, a.id, signal())
+  const capture = await owner.quickCapture(randomUUID(), 'From the new workspace', first.activeBoardId, ['First task'])
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  const revision = await Promise.race([event.promise, new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => reject(new Error('The new workspace did not broadcast its revision.')), 8_000)
+  })]).finally(() => clearTimeout(timeout))
+  assert.equal(revision, capture.revision)
+  assert.equal(capture.note?.checklist?.[0].text, 'First task')
+  const foreignNotes = await b.client.from('notes').select('id')
+  requireSuccess(foreignNotes.error, 'Read notes as the other user')
+  assert.deepEqual(foreignNotes.data, [])
 })
 
 test('Quick Capture serializes independent sessions and preserves receipts, revisions and Realtime delivery', async (t) => {

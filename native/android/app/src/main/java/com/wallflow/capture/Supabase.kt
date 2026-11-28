@@ -25,9 +25,11 @@ internal data class Session(
     }
 }
 
-internal class ApiFailure(val status: Int, val detail: String) : Exception() {
+internal class WorkspaceAccessDenied : Exception()
+
+internal class ApiFailure(val status: Int, val detail: String, val code: String = detail) : Exception() {
     val retryable get() = status == 429 || status >= 500
-    val auth get() = status == 401 || status == 403 || detail == "42501"
+    val auth get() = status == 401 || status == 403 || code == "42501"
     fun captureMessage() = when (detail) {
         "board_full" -> "This board has 60 active notes. Archive a note and retry."
         "board_unavailable" -> "The selected board is unavailable."
@@ -36,7 +38,12 @@ internal class ApiFailure(val status: Int, val detail: String) : Exception() {
     }
 }
 
-internal class Supabase(private val project: String, private val key: String, private val host: String) {
+internal class Supabase(
+    private val project: String,
+    private val key: String,
+    private val host: String,
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+) {
     val configured = project.isNotEmpty() && key.startsWith("sb_publishable_") && host.isNotEmpty()
 
     fun authorization(verifier: String): Uri = Uri.parse("$project/auth/v1/authorize").buildUpon()
@@ -70,13 +77,26 @@ internal class Supabase(private val project: String, private val key: String, pr
     fun verify(session: Session) {
         val user = request("/auth/v1/user", session) as JSONObject
         if (user.optString("id") != session.owner) throw ApiFailure(401, "wrong_owner")
-        val id = rpc("initialize_wallflow_workspace", session) as? String
-        if (id.isNullOrBlank()) throw IOException("Workspace is unavailable")
+        try {
+            val id = rpc("initialize_wallflow_workspace", session) as? String
+            if (id.isNullOrBlank()) throw IOException("Workspace is unavailable")
+        } catch (error: ApiFailure) {
+            if (error.code != "42501") throw error
+            val registeredId = try {
+                request("/rest/v1/rpc/register_wallflow_google_account", session, JSONObject()) as? String
+            } catch (registrationError: ApiFailure) {
+                if (registrationError.code == "42501" || registrationError.code == "PGRST202") throw WorkspaceAccessDenied()
+                throw registrationError
+            }
+            if (registeredId.isNullOrBlank()) throw IOException("Workspace registration could not be verified")
+            workspace(session, registeredId)
+        }
     }
 
-    fun workspace(session: Session): Workspace {
+    fun workspace(session: Session, expectedId: String? = null): Workspace {
         val value = rpc("read_wallflow_workspace_preview", session) as? JSONObject
             ?: throw ApiFailure(403, "workspace_unavailable")
+        if (expectedId != null && value.optString("id") != expectedId) throw IOException("Workspace could not be verified")
         val array = value.getJSONArray("boards")
         val boards = (0 until array.length()).map {
             val board = array.getJSONObject(it)
@@ -108,7 +128,7 @@ internal class Supabase(private val project: String, private val key: String, pr
 
     private fun request(path: String, session: Session? = null, data: JSONObject? = null): Any? {
         check(configured && (session == null || session.project == project))
-        val connection = URL(project + path).openConnection() as HttpURLConnection
+        val connection = connect(URL(project + path))
         try {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 12_000
@@ -131,8 +151,8 @@ internal class Supabase(private val project: String, private val key: String, pr
                     if (count > 0) buffer.copyOf(count) else ByteArray(0)
                 } }
                     ?.toString(Charsets.UTF_8).orEmpty()) }.getOrNull()
-                throw ApiFailure(code, error?.optString("details")?.takeIf { it.isNotEmpty() }
-                    ?: error?.optString("code").orEmpty())
+                val errorCode = error?.optString("code").orEmpty()
+                throw ApiFailure(code, error?.optString("details")?.takeIf { it.isNotEmpty() } ?: errorCode, errorCode)
             }
             if (code == 204) return null
             val bytes = connection.inputStream.use { input ->

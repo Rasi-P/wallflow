@@ -80,7 +80,8 @@ class WallflowApplication : Application() {
             val items = row.getJSONArray("checklist")
             Capture(row.getString("id"), row.getString("project"), row.getString("owner"),
                 row.getString("content"), row.optString("board").takeIf(String::isNotEmpty),
-                (0 until items.length()).map { items.getString(it) }, row.optString("failure").takeIf(String::isNotEmpty))
+                (0 until items.length()).map { items.getString(it) }, row.optString("failure").takeIf(String::isNotEmpty),
+                row.optString("title"), row.optJSONObject("widgetNote")?.let(WidgetNote::read))
         }
     }
 
@@ -88,7 +89,7 @@ class WallflowApplication : Application() {
         val rows = captures.map { row ->
             JSONObject().put("id", row.id).put("project", row.project).put("owner", row.owner)
                 .put("content", row.content).put("board", row.board).put("checklist", JSONArray(row.checklist))
-                .put("failure", row.failure)
+                .put("failure", row.failure).put("title", row.title).put("widgetNote", row.widgetNote?.serialize())
         }
         vault.write("outbox", JSONArray(rows).toString())
     }
@@ -192,14 +193,38 @@ class WallflowApplication : Application() {
 
     internal fun refresh() = safe { syncNow() }
 
+    internal fun widgetCaptureOwner(reply: (String?) -> Unit) = background.execute {
+        val owner = runCatching { session()?.owner }.getOrNull()
+        handler.post { reply(owner) }
+    }
+
+    private fun enqueueCapture(session: Session, body: String, board: String?, checklist: String, title: String = "") {
+        val capture = Capture.create(project, session.owner, body, board, checklist, title)
+        saveQueue(queue() + capture)
+    }
+
+    internal fun saveFromWidget(owner: String, note: WidgetNote, result: (String?) -> Unit) = safe {
+        val failure = try {
+            val current = session()?.takeIf { it.owner == owner }
+            if (current == null) "Sign in to the same WALLFLOW account to save this note."
+            else {
+                saveQueue(queue() + Capture.fromWidget(project, current.owner, note))
+                null
+            }
+        } catch (_: Exception) {
+            "WALLFLOW couldn’t save on this device. Try again."
+        }
+        handler.post { result(failure) }
+        if (failure == null) syncNow()
+    }
+
     internal fun save(expectedOwner: String, body: String, board: String?, checklist: String, saved: () -> Unit) = safe {
         val current = session()?.takeIf { it.owner == expectedOwner } ?: return@safe
-        val operation = try { Capture.create(project, current.owner, body, board, checklist) }
+        try { enqueueCapture(current, body, board, checklist) }
         catch (failure: IllegalArgumentException) {
             show(current, WidgetStatus.READY, failure.message.orEmpty(), reportWidget = false)
             return@safe
         }
-        saveQueue(queue() + operation)
         handler.post { saved() }
         syncNow()
     }

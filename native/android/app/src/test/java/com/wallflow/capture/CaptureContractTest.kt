@@ -34,4 +34,26 @@ class CaptureContractTest {
             Capture.create("p", "a", "🔬".repeat(121), null, "")
         }
     }
+
+    @Test fun titleOnlyCanUseTheExistingCaptureRpcWithStableOperationIds() {
+        val capture = Capture.create("project", "owner", "", null, "", title = "  Order supplies ")
+        val retry = capture.copy(failure = "offline").copy(failure = null)
+        assertEquals("Order supplies", capture.title)
+        assertEquals("", capture.content)
+        assertEquals("Order supplies", capture.captureContent)
+        assertEquals(capture.id, retry.id)
+        assertEquals(capture.titleOperationId, retry.titleOperationId)
+        assertNotEquals(capture.id, capture.titleOperationId)
+    }
+
+    @Test fun titleStaysSeparateFromDescriptionAndChecklist() {
+        val capture = Capture.create("project", "owner", "Description", "board", "One\nTwo", title = "Title")
+        assertEquals("Description", capture.captureContent)
+        assertEquals(listOf("One", "Two"), capture.checklist)
+        assertEquals("", capture.copy(content = "").captureContent)
+        assertFalse(capture.usesTitleAsContent)
+        assertThrows(IllegalArgumentException::class.java) {
+            Capture.create("project", "owner", "", null, "", title = "x".repeat(73))
+        }
+    }
 }

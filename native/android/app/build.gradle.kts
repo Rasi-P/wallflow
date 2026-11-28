@@ -21,7 +21,7 @@ val bundleWorkspace = tasks.register<Exec>("bundleWorkspace") {
     workingDir(workspaceRoot)
     val destination = workspaceAssets.map { it.dir("wallflow") }
     inputs.files(workspaceRoot.resolve("src"), workspaceRoot.resolve("public"))
-    inputs.files(listOf("index.html", "vite.config.ts", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json").map(workspaceRoot::resolve))
+    inputs.files(listOf("index.html", "android-widget.html", "vite.config.ts", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json").map(workspaceRoot::resolve))
     inputs.property("project", configuredProject)
     inputs.property("publishableKey", configuredKey)
     outputs.dir(destination)
@@ -37,8 +37,8 @@ android {
         applicationId = configuredPackage
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["wallflowHost"] = configuredHost.ifBlank { "unconfigured.example" }
         buildConfigField("String", "SUPABASE_URL", quoted(configuredProject.trimEnd('/')))

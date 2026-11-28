@@ -1,0 +1,16 @@
+<resources>
+    <color name="widget_paper">#45352B</color>
+    <color name="widget_paper_light">#514033</color>
+    <color name="widget_paper_edge">#382B23</color>
+    <color name="widget_paper_line">#695040</color>
+    <color name="widget_fold_highlight">#7A604A</color>
+    <color name="widget_fold_edge">#3D2A20</color>
+    <color name="widget_surface">#29221E</color>
+    <color name="widget_field">#342A25</color>
+    <color name="widget_ink">#F6ECE1</color>
+    <color name="widget_muted">#CDBAAC</color>
+    <color name="widget_line">#534239</color>
+    <color name="widget_accent">#ED927A</color>
+    <color name="widget_on_accent">#301710</color>
+    <color name="widget_ripple">#30ED927A</color>
+</resources>

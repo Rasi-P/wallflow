@@ -230,7 +230,7 @@ class CaptureActivity : Activity() {
             outbox.addView(TextView(this).apply { text = "Capture outbox"; textSize = 17f })
             for (entry in next.pending) {
                 outbox.addView(TextView(this).apply {
-                    text = listOf(entry.content.ifEmpty { entry.checklist.firstOrNull().orEmpty() },
+                    text = listOf(entry.title.ifEmpty { entry.content.ifEmpty { entry.checklist.firstOrNull().orEmpty() } },
                         entry.failure ?: "Pending sync").joinToString("\n")
                     maxLines = 4
                     setPadding(0, dp(7), 0, dp(4))

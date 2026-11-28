@@ -27,7 +27,10 @@ internal data class Session(
 
 internal class WorkspaceAccessDenied : Exception()
 
-internal class ApiFailure(val status: Int, val detail: String, val code: String = detail) : Exception() {
+internal class ApiFailure(
+    val status: Int, val detail: String, val code: String = detail,
+    val reusedOperation: Boolean = false,
+) : Exception() {
     val retryable get() = status == 429 || status >= 500
     val auth get() = status == 401 || status == 403 || code == "42501"
     fun captureMessage() = when (detail) {
@@ -109,7 +112,7 @@ internal class Supabase(
 
     fun capture(session: Session, note: Capture): Boolean {
         check(note.belongsTo(project, session.owner))
-        val data = JSONObject().put("operation_id", note.id).put("content", note.content)
+        val data = JSONObject().put("operation_id", note.id).put("content", note.captureContent)
             .put("board_id", note.board ?: JSONObject.NULL)
         if (note.checklist.isNotEmpty()) data.put("checklist", JSONArray(note.checklist))
         val receipt = rpc("quick_capture_wallflow_note", session, data) as JSONObject
@@ -118,7 +121,44 @@ internal class Supabase(
             !receipt.has("note") || (!receipt.isNull("note") && receipt.getJSONObject("note").getString("id") != id)) {
             throw IOException("Invalid receipt")
         }
-        return !receipt.isNull("note")
+        if (receipt.isNull("note")) return false
+        if (note.title.isNotEmpty() || note.widgetNote != null) completeCapture(session, note, id)
+        return true
+    }
+
+    private fun completeCapture(session: Session, capture: Capture, noteId: String) {
+        repeat(3) {
+            val head = rpc("read_wallflow_workspace", session, JSONObject().put("known_revision", JSONObject.NULL)) as? JSONObject
+                ?: throw IOException("Workspace could not be read")
+            val document = head.getJSONObject("workspace")
+            val boards = document.getJSONObject("boards")
+            val note = boards.keys().asSequence().flatMap { board ->
+                val notes = boards.getJSONObject(board).getJSONObject("document").getJSONArray("notes")
+                (0 until notes.length()).asSequence().map { index -> notes.getJSONObject(index) }
+            }.firstOrNull { it.optString("id") == noteId } ?: return
+            if (capture.widgetNote != null) {
+                if (!capture.widgetNote.applyTo(note)) return
+            } else {
+                // Keep any title or body the user edited while the capture was syncing.
+                if (note.optString("title").isNotEmpty()) return
+                note.put("title", capture.title)
+                if (capture.usesTitleAsContent && note.optString("body") == capture.captureContent) note.put("body", "")
+            }
+            val result = try {
+                rpc("commit_wallflow_workspace", session, JSONObject().put("operation_id", capture.titleOperationId)
+                    .put("expected_revision", head.getString("revision")).put("next_document", document)
+                    .put("removed_boards", JSONArray())) as? JSONObject
+            } catch (failure: ApiFailure) {
+                // A committed edit may have lost its response or subsequently been edited elsewhere.
+                if (failure.reusedOperation) return
+                throw failure
+            } ?: throw IOException("Workspace edit could not be verified")
+            if (!result.optBoolean("conflict")) {
+                if (!result.optString("revision").matches(Regex("[0-9]+"))) throw IOException("Invalid workspace edit receipt")
+                return
+            }
+        }
+        throw IOException("Workspace changed while finishing the capture")
     }
 
     fun logout(session: Session) { request("/auth/v1/logout?scope=local", session, JSONObject()) }
@@ -152,7 +192,10 @@ internal class Supabase(
                 } }
                     ?.toString(Charsets.UTF_8).orEmpty()) }.getOrNull()
                 val errorCode = error?.optString("code").orEmpty()
-                throw ApiFailure(code, error?.optString("details")?.takeIf { it.isNotEmpty() } ?: errorCode, errorCode)
+                throw ApiFailure(
+                    code, error?.optString("details")?.takeIf { it.isNotEmpty() } ?: errorCode, errorCode,
+                    reusedOperation = errorCode == "23505" && error?.optString("message") == "This operation ID was already used.",
+                )
             }
             if (code == 204) return null
             val bytes = connection.inputStream.use { input ->

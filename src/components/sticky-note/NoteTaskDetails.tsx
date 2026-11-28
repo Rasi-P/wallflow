@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react'
 import type { StickyNoteData, TaskPriority } from '../../types/wall'
-import { useWallStore } from '../../stores/wallStore'
+import { useStore } from 'zustand'
+import type { StoreApi } from 'zustand'
+import type { WallStore } from '../../stores/boardStore'
 import { getChecklistProgress, MAX_CHECKLIST_ITEMS, MAX_ITEM_LENGTH, PRIORITY_LABELS } from '../../utils/noteTasks'
 import { dueStatus } from '../../utils/taskDates'
 import { ReminderField } from './ReminderField'
 
-export function NoteTaskDetails({ note }: { note: StickyNoteData }) {
+export function NoteTaskDetails({ note, store }: { note: StickyNoteData; store: StoreApi<WallStore> }) {
   const [draft, setDraft] = useState('')
-  const today = useWallStore((state) => state.today)
-  const actions = useWallStore.getState()
+  const today = useStore(store, (state) => state.today)
+  const actions = store.getState()
   const items = note.checklist ?? []
   const full = items.length >= MAX_CHECKLIST_ITEMS
   function addItem() {
@@ -34,7 +36,7 @@ export function NoteTaskDetails({ note }: { note: StickyNoteData }) {
       <label><input type="checkbox" checked={Boolean(note.completed)} onChange={(event) => actions.updateTask(note.id, { completed: event.target.checked })} /> Note complete</label>
       {note.dueDate && !note.completed && dueStatus(note.dueDate, today) === 'overdue' && <span className="task-overdue">Overdue</span>}
     </div>
-    <ReminderField note={note} />
+    <ReminderField note={note} setReminder={actions.setReminder} />
     <div className="checklist-heading"><span>Checklist</span><output aria-label="Checklist progress">{getChecklistProgress(items)}</output></div>
     <ul className="note-checklist">
       {items.map((item, index) => <li key={item.id} className="checklist-row">
@@ -52,6 +54,7 @@ export function NoteTaskDetails({ note }: { note: StickyNoteData }) {
     </ul>
     <div className="checklist-add">
       <input type="text" aria-label="New checklist item" placeholder={full ? 'Checklist is full' : 'Add an item…'} disabled={full}
+        data-note-unapplied={draft.trim() ? '' : undefined}
         value={draft} maxLength={MAX_ITEM_LENGTH} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing) return
           event.preventDefault()

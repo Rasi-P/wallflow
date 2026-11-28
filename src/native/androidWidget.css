@@ -1,0 +1,103 @@
+@font-face {
+  font-family: 'Wallflow Handwriting';
+  src: url('./widget-font/kalam-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  background: transparent;
+  --widget-paper: #fff0d7;
+  --widget-light: #fff9eb;
+  --widget-edge: #d8b98b;
+  --widget-ink: #322921;
+  --widget-action: #a74c34;
+  --widget-action-ink: #fffaf3;
+}
+
+:root[data-widget-theme="dark"] {
+  color-scheme: dark;
+  --widget-paper: #3c3027;
+  --widget-light: #4d3e31;
+  --widget-edge: #6b523f;
+  --widget-ink: #f7ead9;
+  --widget-action: #eda184;
+  --widget-action-ink: #2e170f;
+}
+
+body { min-width: 0; background: transparent; }
+.widget-composer {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.widget-note {
+  width: min(100%, 440px);
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--widget-ink);
+  background: radial-gradient(ellipse at 28% 25%, var(--widget-light), transparent 78%), var(--widget-paper);
+  box-shadow: 0 12px 23px #1f13083d, inset 0 1px 0 #fff4;
+  border: 1px solid color-mix(in srgb, var(--widget-edge), transparent 40%);
+  border-radius: 23px;
+  overflow: hidden;
+}
+
+.widget-editor { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.widget-editor .inline-note-editor--compact {
+  position: static;
+  transform: none;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  padding: 18px 19px 4px;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  color: inherit !important;
+}
+.widget-editor .inline-note-editor textarea:focus { border-color: transparent; background: #fff2; }
+.widget-editor .inline-note-title {
+  font-family: 'Wallflow Handwriting', 'Noteworthy', cursive !important;
+  font-weight: 400;
+  font-size: clamp(25px, 7.6vw, 34px);
+  line-height: 1.06;
+  field-sizing: content;
+  min-height: 48px;
+  max-height: 90px;
+  margin-bottom: 5px;
+}
+.widget-editor .inline-note-body { min-height: 76px; height: 84px; }
+.widget-editor .note-artwork-tools button, .widget-editor .note-task-toggle,
+.widget-editor .note-reminder-toggle { min-height: 44px; font-size: 15px; }
+.widget-editor .note-task-details { font-size: 14px; }
+.widget-editor .note-task-toggle, .widget-editor .checklist-heading { border-color: var(--widget-edge); }
+.widget-editor .note-task-fields input, .widget-editor .note-task-fields select,
+.widget-editor .checklist-add input, .widget-editor .note-reminder-editor input {
+  min-height: 40px;
+  border-color: var(--widget-edge);
+  font-size: 16px;
+}
+.widget-editor .note-task-fields select { min-width: 0; }
+.widget-editor .note-task-fields select option { color: var(--widget-ink); background: var(--widget-paper); }
+.widget-editor .task-mini-button { min-height: 40px; }
+.widget-editor input[type="checkbox"] { accent-color: var(--widget-action); }
+.widget-editor input, .widget-editor textarea { caret-color: var(--widget-action); }
+.widget-editor .note-artwork-preview > [role="status"]:empty { display: none; }
+.widget-account { margin: 0; padding: 20px 20px 0; font-size: 16px; }
+.widget-error { margin: 0; padding: 6px 20px 0; font-size: 13px; }
+.widget-footer { flex: none; margin: 0; padding: 10px 19px 15px; }
+.widget-footer > button { min-height: 44px; padding: 0 15px; border-radius: 12px; font-size: 15px; }
+.widget-footer .widget-cancel { background: transparent; }
+.widget-footer .widget-done { color: var(--widget-action-ink); background: var(--widget-action); margin-inline-start: auto; }
+.widget-footer .widget-done:hover { color: var(--widget-action-ink); background: var(--widget-action); }
+.widget-footer button:disabled { opacity: 0.6; }
+
+@media (max-height: 390px) {
+  .widget-composer { padding: 4px 10px; }
+  .widget-footer { padding-block: 5px; }
+}

@@ -1,6 +1,6 @@
 # WALLFLOW on phones and tablets
 
-WALLFLOW uses one Supabase account workspace across the desktop 3D wall, mobile web, and the Android app. The Android launcher opens the full wall. Android and iOS home-screen widgets open the native Quick Capture composer and display generic capture status.
+WALLFLOW uses one Supabase account workspace across the desktop 3D wall, mobile web, and the Android app. The Android launcher opens the full wall. The Android widget opens a translucent native Quick Capture composer over the Home Screen. The iOS widget opens its native composer and displays generic capture status.
 
 ## Web app and Vercel
 
@@ -99,10 +99,12 @@ Compare the signing report’s SHA-256 fingerprint to the checked-in Android ass
    adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://wallflow-chi.vercel.app/capture/native/android
    ```
 
-4. Wait until `adb shell pm get-app-links com.wallflow.capture` reports `wallflow-chi.vercel.app: verified`. Add **WALLFLOW** from the launcher’s widget picker, tap **Quick Capture**, and confirm Google sign-in returns to the native composer.
-5. Select a board, enter a note and checklist, and submit. See the note in a signed-in browser and the status update on the widget.
-6. Turn on airplane mode, open the composer from the widget, submit and close the app. Reopen, confirm the pending entry, restore network connectivity while the composer is visible and verify that it syncs once. Use **Sync now** to retry a transient API outage.
+4. Wait until `adb shell pm get-app-links com.wallflow.capture` reports `wallflow-chi.vercel.app: verified`. Sign in to WALLFLOW on Android. Return to the Home Screen and add **WALLFLOW** from the widget picker. Tap **Add a quick note** to open the wall's note editor over the launcher. Tap the title to open the keyboard. Verify that **Cancel** returns to the tile and the workspace stays closed.
+5. Enter a title and description, insert emoji or a symbol, then set priority, due date, a reminder and a checklist item. Tap **Done**. The composer closes after the capture is stored in the encrypted outbox. Confirm the fields on the active board of the signed-in workspace. Verify that a title-only note and a reminder-only note also sync once. Reminder delivery follows the existing workspace notification behavior.
+6. Turn on airplane mode and save from the widget. Verify that **Done** returns to the Home Screen. Open the wall’s **Quick Capture** screen to see the pending entry, then restore connectivity and verify it syncs once. Use **Sync now** to retry a transient API outage.
 7. With a pending capture, sign out and sign in as a second authorized Google user. Confirm the old capture is hidden. Sign back into the original account to finish syncing it.
+
+The widget overlay serves the bundled editor from a local origin with network access disabled by its content policy. Its native bridge reports sign-in availability and accepts a note draft or dismissal. Kotlin retains the account credentials and queues the draft. Sync uses the existing Quick Capture RPC for note creation and the revision-checked workspace edit RPC to apply the full draft with a stable operation ID.
 
 ## iOS build and device test
 

@@ -6,6 +6,7 @@ import './styles/mobile.css'
 import { rememberCaptureLink } from './pwa/captureLink'
 import { PwaUpdates } from './pwa/PwaControls'
 import SupabaseGate from './app/SupabaseGate.tsx'
+import { isAndroidWorkspace } from './native/androidWorkspace'
 
 rememberCaptureLink()
 try {
@@ -16,6 +17,6 @@ try {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SupabaseGate />
-    <PwaUpdates />
+    {!isAndroidWorkspace() && <PwaUpdates />}
   </StrictMode>,
 )

@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.Uri
 import android.os.Bundle
 import android.text.InputFilter
 import android.view.Gravity
@@ -80,7 +79,10 @@ class CaptureActivity : Activity() {
             if (acceptsLink(parsed, app.host, CALLBACK_PATH)) {
                 setIntent(Intent(this, CaptureActivity::class.java))
                 focusComposer = true
-                app.completeSignIn(uri)
+                app.completeSignIn(uri) {
+                    startActivity(WorkspaceActivity.open(this))
+                    finish()
+                }
             } else if (acceptsLink(parsed, app.host, CAPTURE_PATH) && parsed.rawQuery == null) {
                 focusComposer = true
                 maybeFocus()
@@ -181,7 +183,7 @@ class CaptureActivity : Activity() {
         root.addView(outbox)
         auth = addButton(root, "Continue with Google") {
             if (screen.account == null) app.beginSignIn { url ->
-                if (!isFinishing) runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
+                if (url != null && !isFinishing) runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
                     .onFailure { status.text = "A browser is required for Google sign-in." }
             } else AlertDialog.Builder(this).setMessage("Sign out of WALLFLOW on this device?")
                 .setNegativeButton("Cancel", null).setPositiveButton("Sign out") { _, _ ->
@@ -194,7 +196,7 @@ class CaptureActivity : Activity() {
                 }.show()
         }
         site = addButton(root, "Open WALLFLOW workspace") {
-            if (app.host.isNotEmpty()) runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://${app.host}/app/"))) }
+            startActivity(WorkspaceActivity.open(this))
         }
     }
 

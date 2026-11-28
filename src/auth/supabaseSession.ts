@@ -128,7 +128,7 @@ export function createSupabaseSession(
     connected = true
     let closed = false
     const unsubscribe = auth.subscribe((event, ownerId) => {
-      if (!automaticChecks || signingOut || event === 'INITIAL_SESSION') return
+      if ((!automaticChecks && !auth.externalSession) || signingOut || event === 'INITIAL_SESSION') return
       const current = store.getState()
       if (event === 'SIGNED_OUT') {
         cancelChecks()

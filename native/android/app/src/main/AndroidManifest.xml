@@ -2,15 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:name=".WallflowApplication" android:label="WALLFLOW"
         android:icon="@mipmap/wallflow_launcher" android:allowBackup="false"
-        android:usesCleartextTraffic="false" android:theme="@style/WallflowTheme">
-        <activity android:name=".CaptureActivity" android:exported="true" android:launchMode="singleTask"
+        android:usesCleartextTraffic="false" android:theme="@style/WallflowTheme"
+        android:enableOnBackInvokedCallback="true">
+        <activity android:name=".WorkspaceActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity android:name=".CaptureActivity" android:exported="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

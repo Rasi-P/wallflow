@@ -21,7 +21,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [react(), tailwindcss(), wallflowPwa(loadEnv(mode, process.cwd(), 'WALLFLOW_'))],
+    plugins: [react(), tailwindcss(), ...(mode === 'android' ? [] : [wallflowPwa(loadEnv(mode, process.cwd(), 'WALLFLOW_'))])],
     envPrefix: [...supabasePublicVariables],
     server: {
       port: 5173,

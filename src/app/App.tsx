@@ -1,5 +1,5 @@
 import { CircleHelp, FilterX, MousePointer2, Plus, ZoomIn, StickyNote as StickyNoteIcon } from 'lucide-react'
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Header } from '../components/toolbar/Header'
 import { Toolbar } from '../components/toolbar/Toolbar'
 import { SearchDialog } from '../components/ui/SearchDialog'
@@ -27,6 +27,7 @@ import { captureLinkPending, consumeCaptureLink, rememberCaptureLink } from '../
 import { QuickCaptureDialog } from '../components/mobile/QuickCaptureDialog'
 import { Modal } from '../components/ui/Modal'
 import { AuthLoading, SignIn } from '../auth/SignIn'
+import { androidWorkspaceBridge, isAndroidWorkspace } from '../native/androidWorkspace'
 
 const WallScene = lazy(() => import('../three/WallScene'))
 
@@ -110,7 +111,8 @@ function BoardWorkspace({ account, onSignIn, onSignOut }: WorkspaceProps) {
   useLocalDay()
   useReminderScheduler()
   useKeyboardShortcuts()
-  const compact = useSyncExternalStore(watchLayout, () => mobileLayout.matches)
+  const mobile = useSyncExternalStore(watchLayout, () => mobileLayout.matches)
+  const compact = mobile || isAndroidWorkspace()
   const [capture, setCapture] = useState(captureLinkPending)
   const closeCapture = () => { consumeCaptureLink(); setCapture(false) }
 
@@ -139,9 +141,35 @@ function BoardWorkspace({ account, onSignIn, onSignOut }: WorkspaceProps) {
   const tutorial = useWallStore((s) => s.tutorial)
   const tourTarget = typeof tutorial === 'number' ? TUTORIAL_STEPS[tutorial]?.target : undefined
 
+  useEffect(() => {
+    if (!isAndroidWorkspace()) return
+    const back = (event: Event) => {
+      const activeDialog = Array.from(document.querySelectorAll('dialog[open]')).at(-1)
+      if (activeDialog) {
+        activeDialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+        event.preventDefault()
+      } else {
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+        const state = useWallStore.getState()
+        const selected = state.selectedId !== null || state.selectedSectionId !== null
+        const handled = !(document.activeElement ?? document.body).dispatchEvent(escape)
+        if (!handled && selected) state.select(null)
+        if (handled || selected) event.preventDefault()
+      }
+    }
+    window.addEventListener('wallflow:android-back', back)
+    return () => window.removeEventListener('wallflow:android-back', back)
+  }, [])
+
+  function openCapture() {
+    const native = androidWorkspaceBridge()
+    if (native && account) void native.request('capture').catch(() => setCapture(true))
+    else setCapture(true)
+  }
+
   return <main className={compact ? "wallflow-app wallflow-app--compact" : "wallflow-app"} data-tour-target={tourTarget}>
     <BoardStage editorElement={compact ? null : editorElement} compact={compact} />
-    <Header compact={compact} onCapture={() => setCapture(true)} />
+    <Header compact={compact} onCapture={openCapture} />
     {tasksOpen && <TasksPanel />}
     {showWelcome && tutorial === null && <Welcome />}
     {tutorial !== null && <WallTutorial progress={tutorial} />}

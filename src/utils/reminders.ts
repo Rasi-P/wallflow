@@ -1,6 +1,7 @@
 import type { NoteReminder, StickyNoteData } from '../types/wall.ts'
 import type { BoardId, SavedWorkspace } from '../types/workspace.ts'
 import { isDueDate, localDay } from './taskDates.ts'
+import { androidWorkspaceBridge } from '../native/androidWorkspace.ts'
 
 export function isReminderTime(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= -62135596800000 && value <= 253402300799999
@@ -54,6 +55,8 @@ export interface ReminderNotifications {
 }
 
 export function browserReminderNotifications(): ReminderNotifications | undefined {
+  const native = androidWorkspaceBridge()
+  if (native) return native.notifications
   if (typeof window === 'undefined' || !window.isSecureContext || typeof window.Notification !== 'function') return
   const Notification = window.Notification
   return {

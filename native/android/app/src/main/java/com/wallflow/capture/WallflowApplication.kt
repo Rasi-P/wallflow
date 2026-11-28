@@ -21,6 +21,8 @@ internal data class ScreenState(
     val message: String = "",
 )
 
+internal enum class SignInDestination { CAPTURE, WORKSPACE }
+
 class WallflowApplication : Application() {
     internal val project = BuildConfig.SUPABASE_URL
     internal val host = BuildConfig.WEB_HOST
@@ -114,20 +116,28 @@ class WallflowApplication : Application() {
         }
     }
 
-    internal fun beginSignIn(launch: (Uri) -> Unit) = safe {
-        if (!backend.configured || session() != null) return@safe
+    internal fun beginSignIn(destination: SignInDestination = SignInDestination.CAPTURE, launch: (Uri?) -> Unit) = safe {
+        if (!backend.configured || session() != null) {
+            handler.post { launch(null) }
+            return@safe
+        }
         val verifier = pkceVerifier()
         vault.write("oauth", JSONObject().put("project", project).put("host", host).put("verifier", verifier)
+            .put("destination", destination.name)
             .put("created", System.currentTimeMillis()).toString())
         val url = backend.authorization(verifier)
         handler.post { launch(url) }
     }
 
-    internal fun completeSignIn(uri: Uri) = safe {
+    internal fun completeSignIn(uri: Uri, returnToWorkspace: () -> Unit = {}) = safe {
         if (!backend.configured || session() != null ||
             !acceptsLink(URI(uri.toString()), host, CALLBACK_PATH)) return@safe
         val pending = vault.read("oauth")?.takeIf(String::isNotEmpty)?.let(::JSONObject) ?: return@safe
         val age = System.currentTimeMillis() - pending.getLong("created")
+        if (pending.optString("destination") == SignInDestination.WORKSPACE.name &&
+            pending.optString("project") == project && pending.optString("host") == host) {
+            handler.post { returnToWorkspace() }
+        }
         if (age !in 0..600_000 || pending.optString("project") != project || pending.optString("host") != host) {
             vault.write("oauth", "")
             show(null, WidgetStatus.SIGN_IN, "This sign-in expired. Continue with Google to start again.")
@@ -151,6 +161,33 @@ class WallflowApplication : Application() {
         } finally { vault.write("oauth", "") }
         vault.write("session", signedIn.serialize())
         syncNow()
+    }
+
+    internal fun workspaceCredential(connected: Boolean, reply: (Session?, Boolean) -> Unit) = background.execute {
+        var unavailable = false
+        val credential = try {
+            val stored = session()
+            if (stored == null || !connected) stored else try {
+                fresh(stored)
+            } catch (failure: ApiFailure) {
+                if (failure.auth) {
+                    clearSession()
+                    show(null, WidgetStatus.SIGN_IN, "Sign in again to open this workspace.")
+                    null
+                } else {
+                    unavailable = true
+                    stored
+                }
+            } catch (_: IOException) {
+                unavailable = true
+                stored
+            }
+        } catch (_: Exception) {
+            unavailable = true
+            null
+        }
+        val usable = credential?.takeIf { it.expires > System.currentTimeMillis() / 1000 }
+        handler.post { reply(usable, unavailable && usable == null) }
     }
 
     internal fun refresh() = safe { syncNow() }
@@ -177,10 +214,11 @@ class WallflowApplication : Application() {
         syncNow()
     }
 
-    internal fun signOut() = safe {
+    internal fun signOut(onLocalCleared: () -> Unit = {}) = safe {
         val previous = session()
         clearSession()
         show(null, WidgetStatus.SIGN_IN, "Signed out on this device.")
+        handler.post { onLocalCleared() }
         if (previous != null && online()) runCatching { backend.logout(previous) }
     }
 

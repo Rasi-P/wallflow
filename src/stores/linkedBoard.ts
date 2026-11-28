@@ -4,6 +4,7 @@ import type { Account } from '../types/auth'
 import type { Board } from '../types/workspace'
 import type { CaptureInput, CaptureState } from '../utils/quickCapture'
 import type { BrowserExportBoard } from '../utils/browserRecovery'
+import { androidWorkspaceBridge } from '../native/androidWorkspace.ts'
 
 export type LinkedStatus = 'checking' | 'saved' | 'saving' | 'unsaved' | 'conflict' | 'unavailable' | 'offline'
 type LinkedState = {
@@ -76,6 +77,12 @@ export function reviewAccountWorkspaceBackup(raw: string) {
 }
 
 export function downloadSnapshot(snapshot: unknown, filename: string) {
+  const native = androidWorkspaceBridge()
+  if (native) {
+    void native.request('export', { filename, text: JSON.stringify(snapshot) }, 180_000)
+      .catch(() => window.alert('WALLFLOW couldn’t save the backup. Try exporting again.'))
+    return
+  }
   const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url

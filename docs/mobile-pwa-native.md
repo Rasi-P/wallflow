@@ -1,6 +1,6 @@
 # WALLFLOW on phones and tablets
 
-WALLFLOW uses one Supabase account workspace across the desktop 3D wall, the mobile web workspace and the native capture companions. The companions open a small native composer from the Home Screen. Their widget surfaces display generic capture status.
+WALLFLOW uses one Supabase account workspace across the desktop 3D wall, mobile web, and the Android app. The Android launcher opens the full wall. Android and iOS home-screen widgets open the native Quick Capture composer and display generic capture status.
 
 ## Web app and Vercel
 
@@ -69,7 +69,7 @@ Apply the migration to a hosted environment only after authorization and before 
 
 ## Android build and device test
 
-Install a JDK 17 and Android SDK Platform 36 with Build Tools 35.0.0. The included wrapper pins Gradle 8.11.1. Open the project in Android Studio if you prefer its SDK manager, emulator or signing interface. The app runs on Android 8.0 or later. Use Android 12 or later to exercise the modern verified links diagnostics. Choose a unique application ID and a signing key appropriate for your testing environment.
+Install Node 24, JDK 17, and Android SDK Platform 36 with Build Tools 35.0.0. Run `npm ci` at the repository root first. The included wrapper pins Gradle 8.11.1. The app runs on Android 8.0 or later with a current Android System WebView and WebGL support. Use Android 12 or later to exercise the modern verified links diagnostics. Use a signing key appropriate for the intended host and package.
 
 ```sh
 cd native/android
@@ -83,9 +83,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+Gradle packages the same Vite and Three.js workspace into the APK. Android serves the bundled assets at `https://appassets.androidplatform.net` with a host-restricted content policy. The workspace receives a short-lived access token in memory from the native account session. Kotlin alone stores and refreshes session credentials. A previously opened workspace can reopen offline with an unexpired native session and its account-scoped IndexedDB cache. Edits resume syncing after reconnect. APK updates carry changes to the bundled workspace.
+
+From the WALLFLOW launcher, open the wall and verify board switching, selection, drag and pinch, note editing with the keyboard, Today, and Back dismissal of dialogs. Tap Quick Capture from the wall to open the native composer, then press Back to return. Settings and board management use Android’s file picker for backups. On Android 13 or later, allow notifications from the Reminders view to receive them while the workspace is running. Android can suspend the WebView when the app is in the background.
+
 Compare the signing report’s SHA-256 fingerprint to the checked-in Android association. For a different APK signature, use the certificate that actually signs the installed APK on the intended host. [Android App Links troubleshooting](https://developer.android.com/training/app-links/troubleshoot), [Android Gradle Plugin requirements](https://developer.android.com/build/releases/agp-8-10-0-release-notes)
 
-1. When authorized, deploy the updated build to the Vercel project serving `wallflow-chi.vercel.app`. Confirm `curl -i https://wallflow-chi.vercel.app/.well-known/assetlinks.json` returns HTTP 200 with `Content-Type: application/json` and the checked-in association.
+1. Confirm `curl -i https://wallflow-chi.vercel.app/.well-known/assetlinks.json` returns HTTP 200 with `Content-Type: application/json` and the expected signing certificate. The packaged workspace uses the existing website routes for OAuth and App Links.
 2. In the WALLFLOW Supabase project, ensure **Authentication → URL Configuration → Redirect URLs** includes exactly `https://wallflow-chi.vercel.app/auth/native/android/callback`. Retain the existing web redirects. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 3. Install the matching debug APK and verify Android’s link registration.
 

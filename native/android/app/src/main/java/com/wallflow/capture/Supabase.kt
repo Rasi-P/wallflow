@@ -37,6 +37,8 @@ internal class ApiFailure(
         "board_full" -> "This board has 60 active notes. Archive a note and retry."
         "board_unavailable" -> "The selected board is unavailable."
         "capture_conflict" -> "This capture request ID was already used."
+        "note_edit_conflict" -> "This note changed on another device. Review the current note before editing again."
+        "note_removed" -> "This note was deleted or archived before the edit could sync."
         else -> "WALLFLOW couldn’t sync this capture."
     }
 }
@@ -112,6 +114,10 @@ internal class Supabase(
 
     fun capture(session: Session, note: Capture): Boolean {
         check(note.belongsTo(project, session.owner))
+        if (note.edit != null) {
+            completeEdit(session, note)
+            return true
+        }
         val data = JSONObject().put("operation_id", note.id).put("content", note.captureContent)
             .put("board_id", note.board ?: JSONObject.NULL)
         if (note.checklist.isNotEmpty()) data.put("checklist", JSONArray(note.checklist))
@@ -126,10 +132,26 @@ internal class Supabase(
         return true
     }
 
+    fun readHead(session: Session, knownRevision: String? = null): JSONObject? =
+        rpc("read_wallflow_workspace", session, JSONObject().put("known_revision", knownRevision ?: JSONObject.NULL))
+            as? JSONObject
+
+    private fun completeEdit(session: Session, capture: Capture) {
+        val edit = checkNotNull(capture.edit)
+        val draft = checkNotNull(capture.widgetNote)
+        repeat(3) {
+            val head = readHead(session) ?: throw IOException("Workspace could not be read")
+            val document = head.getJSONObject("workspace")
+            val note = document.findWorkspaceNote(edit.board, edit.id) ?: throw ApiFailure(404, "note_removed")
+            if (!edit.applyTo(note, draft)) return
+            if (commitNote(session, head, capture.id)) return
+        }
+        throw IOException("Workspace changed while saving the note edit")
+    }
+
     private fun completeCapture(session: Session, capture: Capture, noteId: String) {
         repeat(3) {
-            val head = rpc("read_wallflow_workspace", session, JSONObject().put("known_revision", JSONObject.NULL)) as? JSONObject
-                ?: throw IOException("Workspace could not be read")
+            val head = readHead(session) ?: throw IOException("Workspace could not be read")
             val document = head.getJSONObject("workspace")
             val boards = document.getJSONObject("boards")
             val note = boards.keys().asSequence().flatMap { board ->
@@ -144,21 +166,23 @@ internal class Supabase(
                 note.put("title", capture.title)
                 if (capture.usesTitleAsContent && note.optString("body") == capture.captureContent) note.put("body", "")
             }
-            val result = try {
-                rpc("commit_wallflow_workspace", session, JSONObject().put("operation_id", capture.titleOperationId)
-                    .put("expected_revision", head.getString("revision")).put("next_document", document)
-                    .put("removed_boards", JSONArray())) as? JSONObject
-            } catch (failure: ApiFailure) {
-                // A committed edit may have lost its response or subsequently been edited elsewhere.
-                if (failure.reusedOperation) return
-                throw failure
-            } ?: throw IOException("Workspace edit could not be verified")
-            if (!result.optBoolean("conflict")) {
-                if (!result.optString("revision").matches(Regex("[0-9]+"))) throw IOException("Invalid workspace edit receipt")
-                return
-            }
+            if (commitNote(session, head, capture.titleOperationId)) return
         }
         throw IOException("Workspace changed while finishing the capture")
+    }
+
+    private fun commitNote(session: Session, head: JSONObject, operation: String): Boolean {
+        val result = try {
+            rpc("commit_wallflow_workspace", session, JSONObject().put("operation_id", operation)
+                .put("expected_revision", head.getString("revision")).put("next_document", head.getJSONObject("workspace"))
+                .put("removed_boards", JSONArray())) as? JSONObject
+        } catch (failure: ApiFailure) {
+            if (failure.reusedOperation) return true
+            throw failure
+        } ?: throw IOException("Workspace edit could not be verified")
+        if (result.optBoolean("conflict")) return false
+        if (!result.optString("revision").matches(Regex("[0-9]+"))) throw IOException("Invalid workspace edit receipt")
+        return true
     }
 
     fun logout(session: Session) { request("/auth/v1/logout?scope=local", session, JSONObject()) }

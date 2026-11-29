@@ -27,7 +27,7 @@ internal class Vault(private val context: Context) {
 
     private fun file(name: String) = AtomicFile(File(context.noBackupFilesDir, "wallflow-$name"))
 
-    fun read(name: String): String? {
+    @Synchronized fun read(name: String): String? {
         val data = try { file(name).readFully() } catch (_: FileNotFoundException) { return null }
         require(data.size >= 28)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -36,7 +36,7 @@ internal class Vault(private val context: Context) {
         return cipher.doFinal(data, 12, data.size - 12).toString(Charsets.UTF_8)
     }
 
-    fun write(name: String, value: String) {
+    @Synchronized fun write(name: String, value: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         cipher.updateAAD(name.toByteArray())

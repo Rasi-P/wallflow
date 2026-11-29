@@ -258,6 +258,11 @@ class WorkspaceActivity : Activity() {
             }
             "sign-out" -> app.signOut { reply(true, JSONObject.NULL) }
             "capture" -> { openCapture(); reply(true, JSONObject.NULL) }
+            "workspace-revision" -> {
+                val revision = request.optString("revision")
+                val owner = pageOwner
+                if (owner != null && revision.matches(Regex("[0-9]{1,19}"))) app.workspaceRevisionForWidget(owner, revision)
+            }
             "back-result" -> if (requestedBack == id) {
                 requestedBack = null
                 if (!request.optBoolean("handled")) leaveWorkspace()

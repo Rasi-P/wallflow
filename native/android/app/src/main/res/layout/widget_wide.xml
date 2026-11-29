@@ -1,0 +1,21 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:contentDescription="@string/widget_add_note">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center_vertical" android:paddingHorizontal="9dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/widget_wordmark" android:textColor="@color/widget_accent"
+                android:fontFamily="@font/widget_kalam" android:includeFontPadding="false" android:textSize="12sp" android:maxLines="1" />
+            <TextView android:id="@+id/widget_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/widget_add_note" android:textColor="@color/widget_ink"
+                android:fontFamily="@font/dm_sans" android:ellipsize="end" android:maxLines="2" android:textSize="10sp" />
+        </LinearLayout>
+        <ImageView android:layout_width="33dp" android:layout_height="33dp" android:layout_marginStart="2dp"
+            android:src="@drawable/widget_add" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <ImageView android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="bottom|end"
+        android:layout_marginEnd="1dp" android:layout_marginBottom="2dp"
+        android:src="@drawable/widget_fold" android:importantForAccessibility="no" />
+</FrameLayout>

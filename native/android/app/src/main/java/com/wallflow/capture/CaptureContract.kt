@@ -25,6 +25,7 @@ internal data class Capture(
     val board: String?, val checklist: List<String>, val failure: String? = null,
     val title: String = "",
     val widgetNote: WidgetNote? = null,
+    val edit: WidgetEdit? = null,
 ) {
     fun belongsTo(project: String, owner: String) = this.project == project && this.owner == owner
     val usesTitleAsContent get() = title.isNotEmpty() && content.isEmpty() && checklist.isEmpty()
@@ -32,9 +33,9 @@ internal data class Capture(
     val titleOperationId get() = UUID.nameUUIDFromBytes("wallflow:capture-title:$id".toByteArray(Charsets.UTF_8)).toString()
 
     companion object {
-        fun fromWidget(project: String, owner: String, note: WidgetNote) = Capture(
+        fun fromWidget(project: String, owner: String, note: WidgetNote, edit: WidgetEdit? = null) = Capture(
             UUID.randomUUID().toString(), project, owner, note.seedBody, null, note.checklist,
-            title = note.title, widgetNote = note,
+            title = note.title, widgetNote = note, edit = edit,
         )
 
         fun create(project: String, owner: String, content: String, board: String?, checklist: String, title: String = ""): Capture {

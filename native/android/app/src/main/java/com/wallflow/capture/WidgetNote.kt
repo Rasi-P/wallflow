@@ -3,7 +3,6 @@ package com.wallflow.capture
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
-import java.util.UUID
 
 internal class WidgetNote private constructor(
     val title: String,
@@ -46,7 +45,7 @@ internal class WidgetNote private constructor(
     }
 
     companion object {
-        fun read(source: JSONObject): WidgetNote {
+        fun read(source: JSONObject, allowEmpty: Boolean = false): WidgetNote {
             val title = source.text("title", 72)
             val body = source.text("body", 240)
             val fields = JSONObject()
@@ -93,7 +92,7 @@ internal class WidgetNote private constructor(
                 }
                 fields.put("checklist", saved)
             }
-            require(title.isNotBlank() || body.isNotBlank() || fields.length() > 0)
+            require(allowEmpty || title.isNotBlank() || body.isNotBlank() || fields.length() > 0)
             return WidgetNote(title, body, fields, checklist)
         }
     }
@@ -105,7 +104,7 @@ private fun JSONObject.text(key: String, limit: Int): String {
     return value
 }
 
-private fun JSONObject.uuid(key: String) = text(key, 36).also { require(UUID.fromString(it).toString() == it) }
+private fun JSONObject.uuid(key: String) = text(key, 100).also { require(it.isNotBlank()) }
 
 private fun JSONObject.day(key: String) = text(key, 10).also {
     require(it.length == 10 && LocalDate.parse(it).year in 1..9999)

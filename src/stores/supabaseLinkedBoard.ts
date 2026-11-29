@@ -10,13 +10,27 @@ import { createWorkspaceSync } from './workspaceSync'
 import { WORKSPACE_STORAGE_KEY } from './workspaceStorage'
 import { createQuickCapture } from '../utils/quickCapture'
 import { parseWorkspaceBackup, workspaceBackupFormat } from '../utils/browserRecovery'
+import { androidWorkspaceBridge } from '../native/androidWorkspace'
+import type { LinkedDocument } from '../types/workspace'
 
 export function mountSupabaseLinkedBoard(client: SupabaseClient, project: string, account: Account, verifySession: () => void) {
   return mountAccountBoard(account, (update) => {
     const lifetime = new AbortController()
     const key = workspaceOutboxKey(project, account.id)
     const owner = { accountId: account.id, project: new URL(project).origin }
-    const api = createSupabaseWorkspaceCommands(client, account.id, lifetime.signal)
+    const commands = createSupabaseWorkspaceCommands(client, account.id, lifetime.signal)
+    const native = androidWorkspaceBridge()
+    function notifyWidget<T extends LinkedDocument | undefined>(head: T): T {
+      if (head && native && !lifetime.signal.aborted) {
+        try { native.workspaceRevision(head.revision) } catch { /* Workspace sync owns its own result. */ }
+      }
+      return head
+    }
+    const api = native ? {
+      ...commands,
+      read: (...args: Parameters<typeof commands.read>) => commands.read(...args).then(notifyWidget),
+      commit: (...args: Parameters<typeof commands.commit>) => commands.commit(...args).then(notifyWidget),
+    } : commands
     const stopped = () => lifetime.signal.aborted
     let attached = false
     let started = false

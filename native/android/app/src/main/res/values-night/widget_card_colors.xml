@@ -1,0 +1,11 @@
+<resources>
+    <color name="widget_card_yellow">#61512B</color>
+    <color name="widget_card_green">#354D35</color>
+    <color name="widget_card_pink">#583439</color>
+    <color name="widget_card_blue">#344A61</color>
+    <color name="widget_card_violet">#4D3A5C</color>
+    <color name="widget_card_cream">#534335</color>
+    <color name="widget_card_mint">#304F45</color>
+    <color name="widget_card_white">#4C4640</color>
+    <color name="widget_card_grey">#464745</color>
+</resources>

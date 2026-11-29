@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application android:name=".WallflowApplication" android:label="WALLFLOW"
         android:icon="@mipmap/wallflow_launcher" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/WallflowTheme"
@@ -35,5 +36,7 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/capture_widget" />
         </receiver>
+        <service android:name=".WidgetRefreshService" android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
     </application>
 </manifest>

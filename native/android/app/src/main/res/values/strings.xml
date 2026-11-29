@@ -1,4 +1,13 @@
 <resources>
+    <string name="widget_wordmark">❧ WALLFLOW</string>
+    <string name="widget_refresh">Refresh recent notes</string>
+    <string name="widget_previous">Previous notes</string>
+    <string name="widget_next">More notes</string>
+    <string name="widget_empty">No notes on your wall yet</string>
+    <string name="widget_loading">Tap to sync your recent notes</string>
+    <string name="widget_sign_in">Sign in to WALLFLOW to see recent notes</string>
+    <string name="widget_untitled">Untitled note</string>
+    <string name="widget_on_wall">On your wall</string>
     <string name="widget_description">Add a note to WALLFLOW from your Home Screen</string>
     <string name="widget_add_note">Add a quick note</string>
 </resources>

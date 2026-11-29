@@ -2,6 +2,7 @@ package com.wallflow.capture
 
 import android.app.Activity
 import android.content.res.Configuration
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
@@ -37,6 +38,8 @@ class WidgetCaptureActivity : Activity() {
     private var closing = false
     private var revealed = false
     private var bridgeReady = false
+    private var target: WidgetEdit? = null
+    private var stopObserving: (() -> Unit)? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -67,6 +70,26 @@ class WidgetCaptureActivity : Activity() {
             }
         }
         setContentView(root)
+        stopObserving = app.observe { state ->
+            if (owner != null && state.account != owner) {
+                saving = false
+                destroyEditor()
+                closeComposer()
+            }
+        }
+        openEditor()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (saving || closing) return
+        setIntent(intent)
+        owner = null
+        target = null
+        revealed = false
+        bridgeReady = false
+        destroyEditor()
+        stage.removeAllViews()
         openEditor()
     }
 
@@ -84,6 +107,7 @@ class WidgetCaptureActivity : Activity() {
     }
 
     override fun onDestroy() {
+        stopObserving?.invoke()
         destroyEditor()
         super.onDestroy()
     }
@@ -144,11 +168,20 @@ class WidgetCaptureActivity : Activity() {
             "ready" -> {
                 bridgeReady = true
                 stage.postDelayed({ if (!closing && web === view) reveal(view, JSONObject()) }, 350)
-                app.widgetCaptureOwner { account ->
-                    if (closing || web !== view) return@widgetCaptureOwner
+                val preview = intent.action == CaptureWidget.OPEN_PREVIEW
+                val replyAccount = account@{ account: String?, note: RecentNote? ->
+                    if (closing || web !== view) return@account
                     owner = account
+                    target = note?.let { WidgetEdit(it.board, it.note) }
                     val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-                    reply.postMessage(JSONObject().put("type", "account").put("signedIn", account != null).put("dark", dark).toString())
+                    reply.postMessage(JSONObject().put("type", "account").put("signedIn", account != null)
+                        .put("dark", dark).put("preview", preview).put("note", note?.note ?: JSONObject.NULL).toString())
+                }
+                if (preview) {
+                    app.widgetPreview(intent.getStringExtra("scope").orEmpty(), intent.getStringExtra("board").orEmpty(),
+                        intent.getStringExtra("note").orEmpty(), replyAccount)
+                } else {
+                    app.widgetCaptureOwner { replyAccount(it, null) }
                 }
             }
             "show" -> reveal(view, request)
@@ -156,17 +189,19 @@ class WidgetCaptureActivity : Activity() {
             "save" -> {
                 val account = owner ?: return
                 if (saving) return
-                val note = runCatching { WidgetNote.read(request.getJSONObject("note")) }.getOrNull()
+                val original = target
+                if (intent.action == CaptureWidget.OPEN_PREVIEW && original == null) return
+                val note = runCatching { WidgetNote.read(request.getJSONObject("note"), allowEmpty = original != null) }.getOrNull()
                 if (note == null) {
                     replyError(reply, "Check the note and task fields, then try again.")
                     return
                 }
                 saving = true
-                app.saveFromWidget(account, note) { failure ->
+                app.saveFromWidget(account, note, original) { failure ->
                     if (isDestroyed) return@saveFromWidget
                     saving = false
                     if (failure == null) {
-                        Toast.makeText(this, "Note queued for sync", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, if (original == null) "Note queued for sync" else "Edit queued for sync", Toast.LENGTH_SHORT).show()
                         closeComposer()
                     } else if (web === view) replyError(reply, failure)
                 }

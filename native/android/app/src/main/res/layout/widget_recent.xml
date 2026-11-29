@@ -1,0 +1,29 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_panel" android:padding="6dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="2dp" android:text="@string/widget_wordmark" android:textColor="@color/widget_accent"
+            android:fontFamily="@font/widget_kalam" android:includeFontPadding="false" android:textSize="14sp" android:maxLines="1" />
+        <ImageView android:id="@+id/widget_refresh" android:layout_width="32dp" android:layout_height="30dp"
+            android:padding="5dp" android:src="@drawable/widget_refresh" android:contentDescription="@string/widget_refresh" />
+        <ImageView android:id="@+id/widget_add" android:layout_width="32dp" android:layout_height="30dp"
+            android:padding="1dp" android:src="@drawable/widget_add" android:contentDescription="@string/widget_add_note" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_grid" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical" />
+    <TextView android:id="@+id/widget_empty" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center" android:padding="5dp" android:textSize="11sp"
+        android:fontFamily="@font/dm_sans" android:text="@string/widget_loading" android:textColor="@color/widget_muted" android:visibility="gone" />
+    <LinearLayout android:id="@+id/widget_pages" android:layout_width="match_parent" android:layout_height="19dp"
+        android:gravity="center" android:visibility="gone">
+        <TextView android:id="@+id/widget_previous" android:layout_width="38dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="‹" android:textSize="17sp" android:textColor="@color/widget_accent"
+            android:contentDescription="@string/widget_previous" />
+        <TextView android:id="@+id/widget_page_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans" android:textSize="9sp" android:textColor="@color/widget_muted" />
+        <TextView android:id="@+id/widget_next" android:layout_width="38dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="›" android:textSize="17sp" android:textColor="@color/widget_accent"
+            android:contentDescription="@string/widget_next" />
+    </LinearLayout>
+</LinearLayout>

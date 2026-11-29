@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -112,6 +113,61 @@ class WidgetCaptureSyncTest {
         assertTrue(draft.applyTo(edited))
         assertEquals("Changed on the wall", edited.getString("body"))
         assertEquals("low", edited.getString("priority"))
+    }
+
+    @Test fun cachedNotesKeepRecencyAndDropRemovedOrArchivedNotes() {
+        fun head(revision: String, notes: String) = JSONObject("""{
+          "revision":"$revision","workspace":{"activeBoardId":"board-a","boardOrder":["board-a"],"boards":{"board-a":{"document":{"notes":[$notes]}}}}
+        }""")
+        val first = RecentNotes.fromHead(head("1", """{"id":"older","title":"Before"},{"id":"newer","title":"Newer"}"""), null, 100)
+        assertEquals(listOf("newer", "older"), first.notes.map(RecentNote::id))
+        assertEquals(listOf(0L, 0L), first.notes.map(RecentNote::time))
+
+        val edited = RecentNotes.fromHead(head("2", """{"id":"older","title":"Edited"},{"id":"newer","title":"Newer"}"""), first, 200)
+        assertEquals(listOf("older", "newer"), edited.notes.map(RecentNote::id))
+        assertEquals(listOf(200L, 0L), edited.notes.map(RecentNote::time))
+        val offline = RecentNotes.restore(JSONObject(edited.serialize().toString()))
+        assertEquals(edited.scope, offline.scope)
+        val renamed = RecentNotes.fromHead(head("3", """{"id":"older","title":"Edited","archived":true},{"id":"third","title":"New"}"""), offline, 300)
+        assertEquals(listOf("third"), renamed.notes.map(RecentNote::id))
+        assertEquals(300L, renamed.notes.single().time)
+        assertNotEquals(renamed.scope, RecentNotes.fromHead(head("3", ""), null, 300).scope)
+    }
+
+    @Test fun overlayEditCommitsExistingIdentityAndPreservesOtherChanges() {
+        val original = JSONObject("""{"id":"note-a","title":"Original","body":"Body","completed":false,"position":[1,2]}""")
+        val edit = WidgetEdit("board-a", original)
+        val draft = WidgetNote.read(JSONObject("""{"title":"Edited","body":"Body"}"""), allowEmpty = true)
+        val operation = Capture.fromWidget(project, session.owner, draft, edit)
+        val current = """{"id":"note-a","title":"Original","body":"External edit","completed":true,"position":[5,6]}"""
+        val (client, requests) = fixture(workspaceWithNote("2", current), """{"conflict":true}""",
+            workspaceWithNote("3", current), """{"revision":"4"}""")
+        assertTrue(client.capture(session, operation))
+        assertEquals(listOf("read_wallflow_workspace", "commit_wallflow_workspace",
+            "read_wallflow_workspace", "commit_wallflow_workspace"), requests.map { it.first })
+        for (index in listOf(1, 3)) {
+            val commit = requests[index].second
+            assertEquals(operation.id, commit.getString("operation_id"))
+            val updated = commit.getJSONObject("next_document").findWorkspaceNote("board-a", "note-a")!!
+            assertEquals("Edited", updated.getString("title"))
+            assertEquals("External edit", updated.getString("body"))
+            assertEquals("[5,6]", updated.getJSONArray("position").toString())
+            assertTrue(updated.getBoolean("completed"))
+        }
+    }
+
+    @Test fun overlayEditRejectsAConcurrentSameFieldChangeAndNeverRecreatesDeletedNotes() {
+        val draft = WidgetNote.read(JSONObject("""{"title":"Mine","body":"Body"}"""))
+        val base = JSONObject("""{"id":"note-a","title":"Base","body":"Body"}""")
+        val edit = WidgetEdit("board-a", base)
+        assertEquals("note_edit_conflict", assertThrows(ApiFailure::class.java) {
+            edit.applyTo(JSONObject("""{"id":"note-a","title":"Different","body":"Body"}"""), draft)
+        }.detail)
+        val (deleted, requests) = fixture(workspaceWithNote("9", """{"id":"another","title":"Other","body":""}"""))
+        assertEquals("note_removed", assertThrows(ApiFailure::class.java) {
+            deleted.capture(session, Capture.fromWidget(project, session.owner, draft, edit))
+        }.detail)
+        assertEquals(listOf("read_wallflow_workspace"), requests.map { it.first })
     }
 
     private fun workspaceWithNote(revision: String, note: String) =

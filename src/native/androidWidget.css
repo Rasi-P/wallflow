@@ -97,6 +97,40 @@ body { min-width: 0; background: transparent; }
 .widget-footer .widget-done:hover { color: var(--widget-action-ink); background: var(--widget-action); }
 .widget-footer button:disabled { opacity: 0.6; }
 
+.widget-preview-close { display: flex; justify-content: flex-end; padding: 8px 12px 2px; }
+.widget-preview-close button { width: 44px; height: 42px; display: grid; place-items: center; border-radius: 12px; }
+.widget-preview-close button:focus-visible, .widget-preview-close button:hover { background: #94634225; }
+.widget-preview-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 18px 0; }
+.widget-preview-paper {
+  position: relative;
+  border-radius: 15px 15px 20px 15px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+  background-image: linear-gradient(150deg, #fff4, transparent 69%), linear-gradient(320deg, #9a642017, transparent 35%);
+  box-shadow: 0 2px 5px #633c172c, inset 0 1px 0 #fff3;
+}
+.widget-preview-paper::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 19px;
+  height: 19px;
+  background: linear-gradient(135deg, transparent 26%, #fff4 44%, #66380934 78%);
+  border-radius: 5px 0 16px;
+}
+.widget-preview-paper h1 { font: 400 29px/1.14 'Wallflow Handwriting', cursive; white-space: pre-wrap; margin: 0; }
+.widget-preview-paper h1.widget-preview-sans { font: 650 24px/1.25 'DM Sans', sans-serif; }
+.widget-preview-paper p { margin: 8px 0 0; font-size: 16px; line-height: 1.45; white-space: pre-wrap; }
+.widget-preview-paper :is(h1, p) svg { display: inline-block; vertical-align: text-bottom; }
+.widget-preview-doodle { display: flex; justify-content: flex-end; margin: 6px 6px 0; }
+.widget-preview-checklist, .widget-preview-tasks { list-style: none; margin: 10px 0 0; padding: 0; }
+.widget-preview-checklist li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 3px; font-size: 15px; overflow-wrap: anywhere; }
+.widget-preview-checklist .checked { text-decoration: line-through; opacity: 0.76; }
+.widget-preview-checklist li > span:first-child { flex: none; margin-top: 3px; }
+.widget-preview-tasks { display: flex; gap: 7px; flex-wrap: wrap; border-top: 1px solid var(--widget-edge); padding: 10px 0 3px; }
+.widget-preview-tasks li { display: inline-flex; gap: 5px; align-items: center; padding: 4px 7px; font-size: 12px; border-radius: 8px; background: #af72451a; }
+
 @media (max-height: 390px) {
   .widget-composer { padding: 4px 10px; }
   .widget-footer { padding-block: 5px; }

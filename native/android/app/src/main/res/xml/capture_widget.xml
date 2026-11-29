@@ -1,5 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/capture_widget" android:minWidth="106dp" android:minHeight="102dp"
-    android:targetCellWidth="2" android:targetCellHeight="2" android:minResizeWidth="100dp"
-    android:resizeMode="horizontal" android:updatePeriodMillis="0" android:widgetCategory="home_screen"
+    android:initialLayout="@layout/widget_recent" android:minWidth="106dp" android:minHeight="112dp"
+    android:targetCellWidth="2" android:targetCellHeight="2" android:minResizeWidth="48dp" android:minResizeHeight="48dp"
+    android:maxResizeWidth="600dp" android:maxResizeHeight="480dp"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen"
     android:description="@string/widget_description" />

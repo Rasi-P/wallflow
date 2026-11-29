@@ -104,7 +104,11 @@ Compare the signing report’s SHA-256 fingerprint to the checked-in Android ass
 6. Turn on airplane mode and save from the widget. Verify that **Done** returns to the Home Screen. Open the wall’s **Quick Capture** screen to see the pending entry, then restore connectivity and verify it syncs once. Use **Sync now** to retry a transient API outage.
 7. With a pending capture, sign out and sign in as a second authorized Google user. Confirm the old capture is hidden. Sign back into the original account to finish syncing it.
 
-The widget overlay serves the bundled editor from a local origin with network access disabled by its content policy. Its native bridge reports sign-in availability and accepts a note draft or dismissal. Kotlin retains the account credentials and queues the draft. Sync uses the existing Quick Capture RPC for note creation and the revision-checked workspace edit RPC to apply the full draft with a stable operation ID.
+The widget overlay serves the bundled editor from a local origin with network access disabled by its content policy. Kotlin retains account credentials, validates the selected note against the current account, and queues drafts. Sync uses the existing Quick Capture RPC for note creation and the revision-checked workspace edit RPC for full drafts and edits.
+
+Pin one WALLFLOW widget and resize it in both directions. A single cell shows a plus. A short wide layout adds the WALLFLOW name and Quick Capture label. At roughly 2×2, the widget shows two notes in one column. A larger layout shows four to eight notes in two columns, with refresh and paging controls. The launcher decides the available space.
+
+The widget hydrates up to 24 notes from the existing account workspace. Before this device observes changes, it uses board and note order and labels the entries **On your wall**. Later it sorts new or changed notes by when this device synced them. The encrypted offline cache is cleared on sign-out. Saved overlay edits appear in the widget while queued, and the capture outbox retains conflicts for review. Quick captures appear after their first successful server sync. The platform schedules a network-constrained refresh when connectivity returns and a best-effort refresh roughly every 45 minutes for recent-note sizes. Native workspace updates also request a refresh as soon as the server acknowledges them.
 
 ## iOS build and device test
 

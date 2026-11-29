@@ -49,6 +49,9 @@ export function createWorkspaceBridge(port: NativePort, back: () => boolean) {
 
   return {
     request,
+    workspaceRevision(revision: string) {
+      port.postMessage(JSON.stringify({ type: 'workspace-revision', revision }))
+    },
     subscribe(listener: (message: Record<string, unknown>) => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }

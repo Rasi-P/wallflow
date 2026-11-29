@@ -3,6 +3,8 @@ package com.wallflow.capture
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -29,9 +31,33 @@ class WallflowApplication : Application() {
     private val backend by lazy { Supabase(project, BuildConfig.SUPABASE_KEY, host) }
     private val vault by lazy { Vault(this) }
     private val background = Executors.newSingleThreadExecutor()
+    private val widgetRenderer = Executors.newSingleThreadExecutor()
+    private val widgetRenderLock = Any()
     private val handler = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<(ScreenState) -> Unit>()
     private var state = ScreenState(false, working = true, message = "Opening WALLFLOW…")
+
+    override fun onCreate() {
+        super.onCreate()
+        val network = getSystemService(ConnectivityManager::class.java)
+        runCatching {
+            network.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                private var connected = false
+
+                override fun onCapabilitiesChanged(active: Network, capabilities: NetworkCapabilities) {
+                    val online = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    if (online && !connected && CaptureWidget.hasRecentLayouts(this@WallflowApplication)) {
+                        WidgetJobs.request(this@WallflowApplication)
+                    }
+                    connected = online
+                }
+
+                override fun onLost(network: Network) {
+                    connected = false
+                }
+            })
+        }
+    }
 
     internal fun observe(listener: (ScreenState) -> Unit): () -> Unit {
         listeners.add(listener)
@@ -62,10 +88,13 @@ class WallflowApplication : Application() {
         return next
     }
 
-    private fun workspace(session: Session): Workspace? =
+    private fun cachedWorkspace(session: Session): JSONObject? =
         vault.read("boards")?.takeIf(String::isNotEmpty)?.let(::JSONObject)?.takeIf {
             it.optString("project") == project && it.optString("owner") == session.owner
-        }?.let { stored ->
+        }
+
+    private fun workspace(session: Session): Workspace? =
+        cachedWorkspace(session)?.let { stored ->
             val list = stored.getJSONArray("boards")
             Workspace(stored.getString("active"), (0 until list.length()).map {
                 val board = list.getJSONObject(it)
@@ -73,15 +102,33 @@ class WallflowApplication : Application() {
             })
         }
 
+    private fun recent(session: Session): RecentNotes? =
+        cachedWorkspace(session)?.optJSONObject("recent")?.let(RecentNotes::restore)
+
+    private fun visibleRecent(session: Session): RecentNotes? {
+        val saved = recent(session) ?: return null
+        val pending = queue().filter { it.belongsTo(project, session.owner) && it.edit != null && it.failure == null }
+        if (pending.isEmpty()) return saved
+        val notes = saved.notes.map { item ->
+            pending.filter { it.edit?.board == item.board && it.edit.id == item.id }.fold(item) { current, row ->
+                val preview = JSONObject(current.note.toString())
+                if (runCatching { row.edit!!.applyTo(preview, row.widgetNote!!) }.getOrDefault(false))
+                    current.copy(note = preview) else current
+            }
+        }
+        return saved.copy(notes = notes)
+    }
+
     private fun queue(): List<Capture> {
         val list = JSONArray(vault.read("outbox") ?: "[]")
         return (0 until list.length()).map { index ->
             val row = list.getJSONObject(index)
             val items = row.getJSONArray("checklist")
+            val edit = row.optJSONObject("edit")?.let(WidgetEdit::restore)
             Capture(row.getString("id"), row.getString("project"), row.getString("owner"),
                 row.getString("content"), row.optString("board").takeIf(String::isNotEmpty),
                 (0 until items.length()).map { items.getString(it) }, row.optString("failure").takeIf(String::isNotEmpty),
-                row.optString("title"), row.optJSONObject("widgetNote")?.let(WidgetNote::read))
+                row.optString("title"), row.optJSONObject("widgetNote")?.let { WidgetNote.read(it, allowEmpty = edit != null) }, edit)
         }
     }
 
@@ -90,14 +137,22 @@ class WallflowApplication : Application() {
             JSONObject().put("id", row.id).put("project", row.project).put("owner", row.owner)
                 .put("content", row.content).put("board", row.board).put("checklist", JSONArray(row.checklist))
                 .put("failure", row.failure).put("title", row.title).put("widgetNote", row.widgetNote?.serialize())
+                .put("edit", row.edit?.serialize())
         }
         vault.write("outbox", JSONArray(rows).toString())
     }
 
-    private fun clearSession() {
+    private fun clearSession() = synchronized(widgetRenderLock) {
         vault.write("session", "")
         vault.write("boards", "")
         vault.write("oauth", "")
+        CaptureWidget.resetPages(this)
+        CaptureWidget.render(this, null, false)
+    }
+
+    private fun paintWidgets() = synchronized(widgetRenderLock) {
+        val account = session()
+        CaptureWidget.render(this, account?.let(::visibleRecent), account != null)
     }
 
     private fun show(session: Session?, status: WidgetStatus, message: String, reportWidget: Boolean = true) {
@@ -193,6 +248,35 @@ class WallflowApplication : Application() {
 
     internal fun refresh() = safe { syncNow() }
 
+    internal fun renderWidgets(finished: () -> Unit = {}) = widgetRenderer.execute {
+        try {
+            paintWidgets()
+        } catch (_: Exception) {
+            synchronized(widgetRenderLock) { CaptureWidget.render(this, null, false) }
+        } finally {
+            finished()
+        }
+    }
+
+    internal fun workspaceRevisionForWidget(owner: String, revision: String) = safe {
+        val account = session()?.takeIf { it.owner == owner } ?: return@safe
+        val cached = recent(account)?.revision?.toLongOrNull() ?: -1
+        if (CaptureWidget.hasRecentLayouts(this) && (revision.toLongOrNull() ?: 0) > cached) WidgetJobs.request(this)
+    }
+
+    internal fun refreshWidgets(finished: (Boolean) -> Unit) = background.execute {
+        val synced = runCatching { syncNow() }.getOrDefault(false)
+        handler.post { finished(synced) }
+    }
+
+    internal fun widgetPreview(scope: String, board: String, id: String, reply: (String?, RecentNote?) -> Unit) = background.execute {
+        val account = runCatching { session() }.getOrNull()
+        val note = runCatching {
+            account?.let(::visibleRecent)?.takeIf { it.scope == scope }?.notes?.find { it.board == board && it.id == id }
+        }.getOrNull()
+        handler.post { reply(account?.owner, note) }
+    }
+
     internal fun widgetCaptureOwner(reply: (String?) -> Unit) = background.execute {
         val owner = runCatching { session()?.owner }.getOrNull()
         handler.post { reply(owner) }
@@ -203,19 +287,19 @@ class WallflowApplication : Application() {
         saveQueue(queue() + capture)
     }
 
-    internal fun saveFromWidget(owner: String, note: WidgetNote, result: (String?) -> Unit) = safe {
+    internal fun saveFromWidget(owner: String, note: WidgetNote, edit: WidgetEdit? = null, result: (String?) -> Unit) = safe {
         val failure = try {
             val current = session()?.takeIf { it.owner == owner }
             if (current == null) "Sign in to the same WALLFLOW account to save this note."
             else {
-                saveQueue(queue() + Capture.fromWidget(project, current.owner, note))
+                saveQueue(queue() + Capture.fromWidget(project, current.owner, note, edit))
                 null
             }
         } catch (_: Exception) {
             "WALLFLOW couldn’t save on this device. Try again."
         }
         handler.post { result(failure) }
-        if (failure == null) syncNow()
+        if (failure == null && !syncNow()) WidgetJobs.request(this)
     }
 
     internal fun save(expectedOwner: String, body: String, board: String?, checklist: String, saved: () -> Unit) = safe {
@@ -247,17 +331,19 @@ class WallflowApplication : Application() {
         if (previous != null && online()) runCatching { backend.logout(previous) }
     }
 
-    private fun syncNow() {
+    private fun syncNow(): Boolean {
         val storedSession = session()
         if (storedSession == null) {
             show(null, WidgetStatus.SIGN_IN, if (backend.configured) "Sign in with your WALLFLOW Google account."
                 else "Configure the WALLFLOW web host and Supabase project to sign in.")
-            return
+            paintWidgets()
+            return true
         }
         var session: Session = storedSession
         if (!online()) {
             show(session, WidgetStatus.OFFLINE, "Offline. Captures stay on this device until WALLFLOW can reconnect.")
-            return
+            paintWidgets()
+            return false
         }
         var synced = false
         var message = ""
@@ -270,10 +356,12 @@ class WallflowApplication : Application() {
                 session = fresh(session, force = true)
                 backend.workspace(session)
             }
-            vault.write("boards", JSONObject().put("project", project).put("owner", session.owner)
+            val oldCache = cachedWorkspace(session)
+            val cache = JSONObject().put("project", project).put("owner", session.owner)
                 .put("active", boards.active).put("boards", JSONArray(boards.boards.map {
                     JSONObject().put("id", it.id).put("name", it.name)
-                })).toString())
+                })).put("recent", oldCache?.optJSONObject("recent"))
+            vault.write("boards", cache.toString())
             val entries = queue().toMutableList()
             for (capture in entries.toList()) {
                 if (!capture.belongsTo(project, session.owner) || capture.failure != null) continue
@@ -297,15 +385,27 @@ class WallflowApplication : Application() {
                 else -> WidgetStatus.READY
             }
             show(session, status, message.ifEmpty { if (failed) "A capture needs attention." else "Ready to capture." })
+            if (CaptureWidget.hasRecentLayouts(this)) {
+                val previous = cache.optJSONObject("recent")?.let(RecentNotes::restore)
+                backend.readHead(session, previous?.revision)?.let { head ->
+                    val snapshot = RecentNotes.fromHead(head, previous, System.currentTimeMillis())
+                    vault.write("boards", cache.put("recent", snapshot.serialize()).toString())
+                }
+                paintWidgets()
+            }
+            return true
         } catch (error: ApiFailure) {
             if (error.auth) {
                 clearSession()
                 show(null, WidgetStatus.SIGN_IN, "Sign in again to open this workspace. Pending captures are kept for that account.")
+                return true
             } else {
                 show(session, WidgetStatus.OFFLINE, "Couldn’t reach workspace sync. Pending captures are safe to retry.")
             }
         } catch (_: IOException) {
             show(session, WidgetStatus.OFFLINE, "Couldn’t reach workspace sync. Pending captures are safe to retry.")
         }
+        paintWidgets()
+        return false
     }
 }

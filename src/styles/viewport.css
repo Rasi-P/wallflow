@@ -1,0 +1,95 @@
+.wallflow-app > .modal:not(.settings-modal, .compact-note-modal) {
+  inset: var(--wall-safe-top) var(--wall-safe-right) var(--wall-safe-bottom) var(--wall-safe-left);
+}
+
+.wallflow-app > .modal:not(.settings-modal, .compact-note-modal, .capture-dialog) {
+  width: min(480px, calc(100vw - max(16px, var(--wall-safe-left)) - max(16px, var(--wall-safe-right))));
+  max-height: calc(100dvh - 48px - var(--wall-safe-top) - var(--wall-safe-bottom));
+}
+
+.wallflow-app > .modal.capture-dialog {
+  width: min(480px, calc(100vw - max(10px, var(--wall-safe-left)) - max(10px, var(--wall-safe-right))));
+  max-height: min(89dvh, 680px, calc(100dvh - 20px - var(--wall-safe-top) - var(--wall-safe-bottom)));
+}
+
+.wallflow-app--compact .compact-note-modal {
+  inset-block-start: calc(var(--note-viewport-centre, 50dvh) + (var(--wall-safe-top) - var(--wall-safe-bottom)) / 2);
+  max-height: calc(var(--note-viewport-height, 100dvh) - 20px - var(--wall-safe-top) - var(--wall-safe-bottom));
+}
+
+/* A keyboard can shrink the visual viewport while leaving the layout viewport intact. */
+:root[data-keyboard-viewport] .modal[open] {
+  --keyboard-gutter-top: max(8px, calc(env(safe-area-inset-top, 0px) - var(--visible-viewport-top)));
+  position: fixed;
+  inset: calc(var(--visible-viewport-top) + (var(--visible-viewport-height) + var(--keyboard-gutter-top) - 8px) / 2)
+    env(safe-area-inset-right, 0px) auto env(safe-area-inset-left, 0px);
+  margin-block: 0;
+  translate: 0 -50%;
+  max-height: max(0px, calc(var(--visible-viewport-height) - var(--keyboard-gutter-top) - 8px));
+  overscroll-behavior: contain;
+}
+
+:root[data-keyboard-viewport] .wall-task-panel {
+  position: fixed;
+  top: calc(var(--visible-viewport-top) + max(8px, var(--wall-safe-top)));
+  max-height: max(0px, calc(var(--visible-viewport-height) - max(8px, var(--wall-safe-top)) - 8px));
+}
+
+:root[data-keyboard-viewport] .widget-composer {
+  position: fixed;
+  inset: var(--visible-viewport-top) 0 auto;
+  height: var(--visible-viewport-height);
+}
+
+
+/* Preserve the dark layouts, scroll behavior, and touch sizing. */
+:root[data-wall-theme="dark"] .modal { overscroll-behavior: contain; }
+:root[data-wall-theme="dark"] .modal:not(.settings-modal) { overflow-x: hidden; }
+:root[data-wall-theme="dark"] .modal:not(.settings-modal, .compact-note-modal) { padding: clamp(15px, 4vw, 24px); }
+:root[data-wall-theme="dark"] .modal-header h2 { min-width: 0; overflow-wrap: anywhere; }
+:root[data-wall-theme="dark"] :is(.board-management-options, .board-management-summary, .capture-content, .settings-account) { min-width: 0; }
+:root[data-wall-theme="dark"] :is(.capture-content, .capture-content form) { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+:root[data-wall-theme="dark"] .board-management-options input[type="file"] { max-width: 100%; }
+:root[data-wall-theme="dark"] :is(.section-directory, .search-results) { max-height: none; overflow: visible; }
+:root[data-wall-theme="dark"] .search-views { margin-top: -4px; }
+:root[data-wall-theme="dark"] .task-panel-list { scrollbar-width: thin; }
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-checklist { grid-template-columns: minmax(0, 1fr); }
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .checklist-text { width: 0; }
+
+:root[data-wall-theme="dark"] .sign-in {
+  padding: max(clamp(20px, 5vw, 72px), env(safe-area-inset-top, 0px))
+    max(clamp(20px, 5vw, 72px), env(safe-area-inset-right, 0px))
+    max(clamp(20px, 5vw, 72px), env(safe-area-inset-bottom, 0px))
+    max(clamp(20px, 5vw, 72px), env(safe-area-inset-left, 0px));
+}
+
+@media (pointer: coarse) {
+  :root[data-wall-theme="dark"] .search-field input::placeholder { font-size: clamp(12px, 3.2vw, 15px); }
+  :root[data-wall-theme="dark"] :is(.text-input, .search-field input, .add-section input, .search-filters select, .note-section-field select,
+    .today-plan-search, .note-artwork-search input, .note-task-fields :is(input, select), .note-reminder-editor input, .checklist-text, .checklist-add input),
+  :root[data-widget-theme="dark"] :is(.note-artwork-search input, .checklist-text) { font-size: 16px; }
+  :root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(.note-task-fields :is(input, select), .note-reminder-editor input,
+    .checklist-add input, .task-mini-button, .note-reminder-actions button) { min-height: 44px; }
+  :root[data-wall-theme="dark"] :is(.search-filters select, .appearance-fields select, .today-note-checkbox, .today-checklist label) { min-height: 44px; }
+  :root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .task-mini-button { min-width: 40px; }
+}
+
+@media (max-width: 380px) {
+  :root[data-wall-theme="dark"] .wallflow-app--compact { --compact-gutter: 8px; }
+  :root[data-wall-theme="dark"] .wallflow-app--compact .brand { gap: 4px; font-size: clamp(13px, 4vw, 16px); }
+  :root[data-wall-theme="dark"] .wallflow-app--compact .brand img { width: 25px; height: 25px; }
+  :root[data-wall-theme="dark"] :is(.appearance-fields, .search-filters) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-wall-theme="dark"] .search-filters .clear-search-filters { white-space: normal; }
+  :root[data-wall-theme="dark"] .compact-note-modal .modal-header h2 { font-size: 17px; }
+  :root[data-wall-theme="dark"] :is(.board-management-actions, .note-reminder-actions) { flex-wrap: wrap; }
+  :root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-task-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  :root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-task-fields
+    :is(label:first-child, label:last-child) { grid-column: 1 / -1; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  :root[data-wall-theme="dark"] .wallflow-app--compact .wall-task-panel { max-height: calc(100dvh - var(--compact-header-height) - 14px - var(--wall-safe-bottom)); }
+}

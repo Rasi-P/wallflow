@@ -46,6 +46,7 @@ class CaptureActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(if (wallflowUsesDarkTheme()) R.style.WallflowDarkTheme else R.style.WallflowLightTheme)
         super.onCreate(savedInstanceState)
         buildScreen()
         route(intent)

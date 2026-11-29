@@ -1,10 +1,21 @@
 <resources>
-    <style name="WallflowTheme" parent="android:style/Theme.Material.NoActionBar">
+    <style name="WallflowTheme" parent="WallflowDarkTheme" />
+    <style name="WallflowDarkTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:colorAccent">#ED795C</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">#24201D</item>
+    </style>
+    <style name="WallflowLightTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">#A64D39</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:statusBarColor">#F4F0E8</item>
+        <item name="android:navigationBarColor">#F4F0E8</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F4F0E8</item>
     </style>
     <style name="WallflowWidgetComposerTheme" parent="WallflowTheme">
         <item name="android:windowIsTranslucent">true</item>

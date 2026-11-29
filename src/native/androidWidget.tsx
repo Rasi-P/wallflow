@@ -7,8 +7,11 @@ import { WidgetNotePreview } from './WidgetNotePreview'
 import { createBoardStore } from '../stores/boardStore'
 import type { StickyNoteData } from '../types/wall'
 import { hasTaskDetails } from '../utils/noteTasks'
+import { installVisibleViewport } from '../utils/visibleViewport'
 import '../styles/globals.css'
 import '../styles/mobile.css'
+import '../styles/viewport.css'
+import '../styles/dark.css'
 import './androidWidget.css'
 
 type WidgetMessage =
@@ -21,6 +24,7 @@ interface WidgetPort {
 }
 
 const port = (window as Window & { WallflowWidget?: WidgetPort }).WallflowWidget
+installVisibleViewport()
 const draft = createBoardStore({ blank: true })
 draft.getState().setNoteDefaults({ color: 'cream' })
 draft.getState().addNote()

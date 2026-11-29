@@ -125,14 +125,6 @@
 .mobile-theme-field { display: grid; gap: 5px; margin-block: 14px; font-size: 13px; font-weight: 650; }
 .mobile-theme-field select { min-height: 44px; padding: 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-mobile-theme="light"]) .wallflow-app--compact {
-    --ink: #f8eee3; --muted: #c6b7a8; --panel: #312a25; --field: #27211d; --line: #584940;
-  }
-}
-:root[data-mobile-theme="dark"] .wallflow-app--compact {
-  --ink: #f8eee3; --muted: #c6b7a8; --panel: #312a25; --field: #27211d; --line: #584940;
-}
 .wallflow-app--compact .app-header,
 .wallflow-app--compact :is(.toolbar-area, .wall-task-panel, .modal) { color: var(--ink); }
 .wallflow-app--compact :is(.brand, .help-trigger) { color: #3f4139; }

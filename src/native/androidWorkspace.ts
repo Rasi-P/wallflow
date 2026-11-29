@@ -1,4 +1,5 @@
 import type { Account, AuthSessionTransport } from '../types/auth'
+import type { UiThemePreference } from '../utils/uiTheme'
 
 const workspaceOrigin = 'https://appassets.androidplatform.net'
 
@@ -49,6 +50,9 @@ export function createWorkspaceBridge(port: NativePort, back: () => boolean) {
 
   return {
     request,
+    appearance(preference: UiThemePreference) {
+      try { port.postMessage(JSON.stringify({ type: 'appearance', preference })) } catch { /* The workspace may be closing. */ }
+    },
     workspaceRevision(revision: string) {
       port.postMessage(JSON.stringify({ type: 'workspace-revision', revision }))
     },

@@ -1,5 +1,5 @@
 <resources>
-    <string name="widget_wordmark">❧ WALLFLOW</string>
+    <string name="widget_wordmark">WALLFLOW</string>
     <string name="widget_refresh">Refresh recent notes</string>
     <string name="widget_previous">Previous notes</string>
     <string name="widget_next">More notes</string>
@@ -10,4 +10,12 @@
     <string name="widget_on_wall">On your wall</string>
     <string name="widget_description">Add a note to WALLFLOW from your Home Screen</string>
     <string name="widget_add_note">Add a quick note</string>
+    <string name="widget_page_number">%1$d of %2$d</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_due_time">%1$s, %2$s</string>
+    <string name="widget_checklist_progress">%1$d/%2$d done</string>
+    <string name="widget_priority_high">High</string>
+    <string name="widget_priority_medium">Medium</string>
+    <string name="widget_priority_low">Low</string>
 </resources>

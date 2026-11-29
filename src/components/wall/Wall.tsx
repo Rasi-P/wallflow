@@ -17,6 +17,7 @@ import { hasWallFilters, matchesFilters } from '../../utils/noteSearch'
 import { SECTION_HEIGHT, SECTION_WIDTH } from '../../utils/wallSections'
 import { SectionMarker } from './SectionMarker'
 import { createPaperAttachments } from '../../three/paperAttachments'
+import { paperAttachment, roomPaperLight } from '../../three/paperStyle'
 import { studyNoteFitsOpening, studySectionFitsOpening } from '../../three/mobileStudyFrame'
 import type { StudyOpening } from '../../three/mobileStudyFrame'
 import type { PhotoWorkspace } from '../../types/wall'
@@ -49,33 +50,53 @@ export function Wall({ group, prototypeSurface, phone, compact, studyOpening, wo
   const sectionGeometry = useMemo(() => new PlaneGeometry(SECTION_WIDTH, SECTION_HEIGHT), [])
   const paperMotions = useMemo(() => new Set<PaperMotionFrame>(), [])
   const attachments = useMemo(createPaperAttachments, [])
-  const contactGeometry = useMemo(() => new PlaneGeometry(NOTE_WIDTH + 0.99, NOTE_HEIGHT + 1.07), [])
-  const contactMaterial = useMemo(() => new MeshBasicMaterial({ map: createContactShadow(), opacity: CONTACT_SHADOW_OPACITY, transparent: true, depthWrite: false, toneMapped: false }), [])
+  const contactGeometries = useMemo(() => {
+    const right = new PlaneGeometry(NOTE_WIDTH + 0.99, NOTE_HEIGHT + 1.07)
+    const left = right.clone()
+    const uv = left.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
+    return { right, left }
+  }, [])
+  const contacts = useMemo(() => {
+    const map = createContactShadow()
+    const material = (color: string) => new MeshBasicMaterial({ map, color, opacity: CONTACT_SHADOW_OPACITY,
+      transparent: true, depthWrite: false, toneMapped: false })
+    const materials = {
+      professor: material(roomPaperLight.professor.shadow),
+      teacher: material(roomPaperLight.teacher.shadow),
+      scientist: material(roomPaperLight.scientist.shadow),
+    }
+    return { map, materials }
+  }, [])
   useEffect(() => () => {
     paperShapes.forEach((shape) => shape.dispose())
     sectionGeometry.dispose()
-    contactGeometry.dispose()
-    contactMaterial.map?.dispose()
-    contactMaterial.dispose()
+    contactGeometries.right.dispose()
+    contactGeometries.left.dispose()
+    contacts.map.dispose()
+    Object.values(contacts.materials).forEach((material) => material.dispose())
     attachments.dispose()
-  }, [paperShapes, sectionGeometry, contactGeometry, contactMaterial, attachments])
-  useEffect(() => { invalidate() }, [invalidate, notes, visibleNotes, visibleSections])
+  }, [paperShapes, sectionGeometry, contactGeometries, contacts, attachments])
+  useEffect(() => { invalidate() }, [invalidate, notes, visibleNotes, visibleSections, workspace])
   useFrame((_, delta) => {
     for (const step of paperMotions) if (!step(delta)) paperMotions.delete(step)
     if (paperMotions.size) invalidate()
   })
+  const shadowX = roomPaperLight[workspace].shadowX
+  const contactGeometry = shadowX < 0 ? contactGeometries.left : contactGeometries.right
 
   return (
     <group ref={group} name="wall-and-attached-notes">
       {visibleSections.map((section) => <SectionMarker key={section.id} section={section} geometry={sectionGeometry} />)}
       {notes.map((note, index) => {
         const shape = paperShapeForId(note.id)
-        const isClip = workspace !== 'professor' && shape === 0
+        const attachment = paperAttachment(note.id, workspace)
         return <StickyNote key={note.id} note={note} visible={visibleIds.has(note.id)} depth={photoNoteLayerDepth(index, note.id === foregroundId)} paperGeometry={paperShapes[shape]}
-          contactGeometry={contactGeometry} contactMaterial={contactMaterial} paperMotions={paperMotions} bindSurface={bindSurface}
+          contactGeometry={contactGeometry} contactMaterial={contacts.materials[workspace]} shadowX={shadowX}
+          paperMotions={paperMotions} bindSurface={bindSurface}
           compact={compact} phone={phone} largerInk={phone && workspace !== 'professor'}
-          attachmentGeometry={attachments.geometry} attachmentMaterial={attachments.materials[isClip ? 2 : shape - 1]}
-          attachmentKind={isClip ? 'clip' : shape === 1 ? 'tape' : 'pin'} />
+          attachmentGeometry={attachments.geometry} attachmentMaterial={attachments.materials[attachment.kind]}
+          attachmentX={attachment.x} attachmentY={attachment.y} attachmentAngle={attachment.angle} />
       })}
     </group>
   )

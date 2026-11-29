@@ -1,5 +1,6 @@
 import { CanvasTexture, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, RedFormat } from 'three'
 import { NOTE_COLORS } from '../../utils/constants.ts'
+import { paperPigment } from '../paperStyle.ts'
 import { DEFAULT_NOTE_BODY, DEFAULT_NOTE_TITLE, getPaperFinish, NOTE_TEXTURE_SIZE, paintNoteInk } from '../textures.ts'
 import type { NoteInk } from '../textures.ts'
 import type { BindNoteSurface } from '../noteSurface.ts'
@@ -100,7 +101,8 @@ export function createPaperInkSurface(): BindNoteSurface {
     return {
       update(artwork) {
         if (disposed || !scratch) return
-        const { paper, ink } = NOTE_COLORS[artwork.color]
+        const { ink } = NOTE_COLORS[artwork.color]
+        const paper = paperPigment[artwork.color]
         // Treat palette values as raw sRGB numbers. The fragment shader decodes the composite.
         uniforms.wallflowPaperTint.value.setStyle(paper, LinearSRGBColorSpace)
         uniforms.wallflowInkTint.value.setStyle(ink, LinearSRGBColorSpace)

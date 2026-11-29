@@ -20,7 +20,7 @@ class CaptureWidgetTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         instrumentation.runOnMainSync {
-            val view = CaptureWidget.views(context, 7, SizeF(150f, 68f)).apply(context, FrameLayout(context))
+            val view = CaptureWidget.views(context, 7, SizeF(73f, 68f)).apply(context, FrameLayout(context))
             assertEquals("Add a quick note", view.findViewById<TextView>(R.id.widget_label).text.toString())
             assertTrue(view.findViewById<View>(R.id.widget_root).hasOnClickListeners())
             val intent = CaptureWidget.captureIntent(context, 7)
@@ -43,16 +43,17 @@ class CaptureWidgetTest {
         }
         val directory = RecentNotes("scope", "2", notes, JSONObject())
         test.runOnMainSync {
-            val medium = CaptureWidget.views(context, 701, SizeF(150f, 152f), directory, true).apply(context, FrameLayout(context))
-            val first = medium.findViewById<View>(R.id.widget_card)
+            val standard = CaptureWidget.views(context, 701, SizeF(150f, 152f), directory, true).apply(context, FrameLayout(context))
+            val first = standard.findViewById<View>(R.id.widget_card)
             assertTrue(first.hasOnClickListeners())
             assertEquals("Note 0", first.findViewById<TextView>(R.id.widget_note_title).text.toString())
-            assertEquals(View.GONE, medium.findViewById<View>(R.id.widget_refresh).visibility)
+            assertEquals(View.VISIBLE, standard.findViewById<View>(R.id.widget_refresh).visibility)
+            assertEquals("1 of 2", standard.findViewById<TextView>(R.id.widget_page_label).text.toString())
 
-            val large = CaptureWidget.views(context, 702, SizeF(300f, 152f), directory, true).apply(context, FrameLayout(context))
+            val large = CaptureWidget.views(context, 702, SizeF(300f, 300f), directory, true).apply(context, FrameLayout(context))
             assertEquals(View.VISIBLE, large.findViewById<View>(R.id.widget_refresh).visibility)
-            assertEquals(View.VISIBLE, large.findViewById<View>(R.id.widget_next).visibility)
-            val signedOut = CaptureWidget.views(context, 702, SizeF(300f, 152f)).apply(context, FrameLayout(context))
+            assertFalse(large.findViewById<View>(R.id.widget_next).hasOnClickListeners())
+            val signedOut = CaptureWidget.views(context, 702, SizeF(300f, 152f), directory, false).apply(context, FrameLayout(context))
             assertNull(signedOut.findViewById<View>(R.id.widget_card))
         }
         val open = CaptureWidget.previewIntent(context, 702, "scope", notes.first())

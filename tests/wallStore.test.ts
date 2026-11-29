@@ -175,11 +175,9 @@ test('the first new note has room beside the starter notes', () => {
 test('3D paper lifts at the bottom and follows a rotated parent wall', () => {
   const geometry = createPaperGeometry()
   const vertices = geometry.attributes.position
-  const bottom: number[] = [], top: number[] = []
-  for (let i = 0; i < vertices.count; i++) {
-    if (vertices.getY(i) < -NOTE_HEIGHT * 0.49) bottom.push(vertices.getZ(i))
-    if (vertices.getY(i) > NOTE_HEIGHT * 0.49) top.push(vertices.getZ(i))
-  }
+  const { widthSegments, heightSegments } = geometry.parameters
+  const top = Array.from({ length: widthSegments + 1 }, (_, column) => vertices.getZ(column))
+  const bottom = top.map((_, column) => vertices.getZ((widthSegments + 1) * heightSegments + column))
   assert.ok(Math.min(...bottom) > Math.max(...top) + 0.03)
   const wall = new Group(), note = new Mesh(geometry)
   note.position.set(3, 2, 0.035)

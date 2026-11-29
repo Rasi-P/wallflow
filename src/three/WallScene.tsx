@@ -13,12 +13,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useStudyPhone } from '../hooks/useStudyPhone'
 import type { PhotoWorkspace } from '../types/wall'
 import { PHOTO_WORKSPACES } from '../utils/photoWorkspaces'
-
-const paperLighting: Record<PhotoWorkspace, [string, string, number]> = {
-  professor: ['#fffbf3', '#d4bca0', 1.37],
-  teacher: ['#fffdf9', '#ddd1bd', 1.37],
-  scientist: ['#fcfdff', '#c5c8c8', 1.37],
-}
+import { roomPaperLight } from './paperStyle'
 
 // Normalized bounds of the clear plaster in each edge-to-edge phone photograph.
 const phonePlaster: Partial<Record<PhotoWorkspace, StudyOpening>> = {
@@ -50,6 +45,7 @@ function PhotoBackdrop({ workspace }: { workspace: PhotoWorkspace }) {
 export default memo(function WallScene({ editorElement, compact }: { editorElement: HTMLDivElement | null; compact: boolean }) {
   const mode = useWallStore((s) => s.mode)
   const workspace = useWallStore((s) => s.appearance.photoWorkspace ?? 'professor')
+  const light = roomPaperLight[workspace]
   const phone = useStudyPhone()
   const wall = useRef<Group>(null)
   const [ready, setReady] = useState(false)
@@ -59,6 +55,7 @@ export default memo(function WallScene({ editorElement, compact }: { editorEleme
   useEffect(() => {
     let active = true
     async function prepare() {
+      await document.fonts?.load('700 95px "Wallflow Handwriting"').catch(() => [])
       await document.fonts?.ready
       if (new URLSearchParams(window.location.search).get('noteRendering') === 'paper-ink') {
         try {
@@ -94,8 +91,8 @@ export default memo(function WallScene({ editorElement, compact }: { editorEleme
       }}
       onPointerMissed={() => useWallStore.getState().select(null)}
       fallback={<div className="webgl-fallback"><h2>Your wall needs WebGL.</h2><p>Open WALLFLOW in a browser with hardware acceleration enabled.</p></div>}>
-      <hemisphereLight args={paperLighting[workspace]} />
-      <directionalLight position={[-5, 8, 12]} color={workspace === 'scientist' ? '#fafdff' : '#fffdf8'} intensity={2.05} />
+      <hemisphereLight args={[light.sky, light.bounce, light.ambient]} />
+      <directionalLight position={[light.keyX, 7, 10]} color={light.key} intensity={light.intensity} />
       <Wall group={wall} prototypeSurface={prototypeSurface} phone={phone} compact={compact} studyOpening={compact ? studyOpening : null} workspace={workspace} />
       <PhotoCameraRig compact={compact} plaster={phone ? phonePlaster[workspace] : undefined} reducedMotion={reducedMotion} onStudyOpening={setStudyOpening} />
       <NoteEditorPosition wall={wall} element={editorElement} />

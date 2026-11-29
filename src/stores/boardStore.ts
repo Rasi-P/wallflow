@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla'
-import type { InteractionMode, Lighting, NoteColor, NoteDefaults, NoteTaskFields, Point2, StickyNoteData, WallAppearance, WallDocument, WallSection } from '../types/wall.ts'
+import type { InteractionMode, Lighting, NoteColor, NoteDefaults, NoteTaskFields, PhotoWorkspace, Point2, StickyNoteData, WallAppearance, WallDocument, WallSection } from '../types/wall.ts'
 import { MAX_NOTES, SAMPLE_NOTES, NOTE_HEIGHT, NOTE_WIDTH, NOTE_COLORS, MAX_TITLE_LENGTH, MAX_BODY_LENGTH, MAX_BOARD_NAME_LENGTH } from '../utils/constants.ts'
 import { clampNotePosition, getNoteSize, normalizeNoteSize } from '../utils/noteDimensions.ts'
 import { changeChecklist, countActiveNotes, hasTaskDetails, isPriority, restoreTaskFields } from '../utils/noteTasks.ts'
@@ -15,6 +15,7 @@ import { removeUnchangedSamples, replaceUntouchedSamplesWithProfessorStudy, TUTO
 import type { FirstWallOptions, TutorialProgress } from '../utils/onboarding.ts'
 import type { Board, BoardId } from '../types/workspace.ts'
 import { limitNoteText } from '../utils/noteText.ts'
+import { PHOTO_WORKSPACES } from '../utils/photoWorkspaces.ts'
 import { isSketchId } from '../utils/sketches.ts'
 import type { SketchId } from '../utils/sketches.ts'
 
@@ -91,6 +92,7 @@ export interface WallStore extends WallDocument {
   redo: () => void
   setWallName: (name: string) => void
   setAppearance: (patch: Partial<WallAppearance>) => void
+  setPhotoWorkspace: (room: PhotoWorkspace, useRoomPaper: boolean) => void
   setNoteDefaults: (patch: Partial<NoteDefaults>) => void
   setShowHints: (show: boolean) => void
   completeOnboarding: (options: FirstWallOptions) => void
@@ -627,6 +629,10 @@ export function createBoardStore({ board, blank = false, visibleSlots = () => []
     }),
     setWallName: (wallName) => set({ wallName: wallName.trim().slice(0, MAX_BOARD_NAME_LENGTH) || 'My everyday wall' }),
     setAppearance: (patch) => set((state) => ({ appearance: readWallAppearance({ ...state.appearance, ...patch }) })),
+    setPhotoWorkspace: (room, useRoomPaper) => set((state) => ({
+      appearance: readWallAppearance({ ...state.appearance, photoWorkspace: room }),
+      noteDefaults: useRoomPaper ? { ...state.noteDefaults, color: PHOTO_WORKSPACES[room].defaultColor } : state.noteDefaults,
+    })),
     setNoteDefaults: (patch) => set((state) => ({ noteDefaults: readNoteDefaults({ ...state.noteDefaults, ...patch }) })),
     setShowHints: (showHints) => set({ showHints }),
     completeOnboarding: ({ starter, theme, color, sampleSet, offerTutorial = true }) => {

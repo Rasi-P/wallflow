@@ -1,17 +1,17 @@
 import type { NoteColor, PhotoWorkspace } from '../types/wall.ts'
 
-export const PHOTO_WORKSPACES: Record<PhotoWorkspace, { name: string; asset: string; colors: readonly NoteColor[] }> = {
+export const PHOTO_WORKSPACES: Record<PhotoWorkspace, { name: string; asset: string; defaultColor: NoteColor; colors: readonly NoteColor[] }> = {
   professor: {
     name: 'Professor’s Study', asset: 'professors-study',
-    colors: ['yellow', 'pink', 'green', 'blue', 'violet'],
+    defaultColor: 'yellow', colors: ['yellow', 'cream', 'pink', 'white', 'green', 'blue', 'violet'],
   },
   teacher: {
     name: 'Teacher’s Planning Room', asset: 'teachers-planning-room',
-    colors: ['pink', 'blue', 'green', 'yellow', 'cream', 'violet'],
+    defaultColor: 'pink', colors: ['pink', 'blue', 'green', 'yellow', 'cream', 'violet'],
   },
   scientist: {
     name: 'Scientist’s Thinking Lab', asset: 'scientists-thinking-lab',
-    colors: ['green', 'mint', 'violet', 'blue', 'white', 'grey'],
+    defaultColor: 'green', colors: ['green', 'blue', 'violet', 'cream', 'mint', 'white', 'grey'],
   },
 }
 

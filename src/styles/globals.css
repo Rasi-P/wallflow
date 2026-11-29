@@ -1,6 +1,13 @@
 @import "tailwindcss" source("..");
 
 @font-face {
+  font-family: "Wallflow Handwriting";
+  src: url('../native/widget-font/kalam-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "DM Sans";
   src: url('/fonts/dm-sans-latin.woff2') format('woff2');
   font-weight: 100 1000;
@@ -422,6 +429,8 @@ button:not(:disabled):active { transform: translateY(1px); }
   .photo-theme-card:is(:hover, :active:not(:disabled)) { transform: none; }
 }
 .appearance-fields { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.room-paper-option { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; }
+.room-paper-option input { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
 .appearance-fields label { display: grid; min-width: 0; gap: 4px; font-size: 12px; font-weight: 600; }
 .appearance-fields select { display: block; width: 100%; min-width: 0; min-height: 34px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--ink); font-size: 13px; }
 .default-note-color { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; font-weight: 600; }

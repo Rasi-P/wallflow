@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useState } from 'react'
 import { useWallStore } from '../../stores/wallStore'
 import type { NoteDefaults, PhotoWorkspace } from '../../types/wall'
 import { DEFAULT_NOTE_PREFERENCES } from '../../utils/appearance'
@@ -8,6 +9,7 @@ import { NoteColorPicker } from './AppearancePickers'
 export function AppearanceSettings() {
   const defaults = useWallStore((state) => state.noteDefaults)
   const workspace = useWallStore((state) => state.appearance.photoWorkspace ?? 'professor')
+  const [useRoomPaper, setUseRoomPaper] = useState(() => defaults.color === PHOTO_WORKSPACES[workspace].defaultColor)
   const actions = useWallStore.getState()
 
   return <>
@@ -20,7 +22,7 @@ export function AppearanceSettings() {
           const preview = id === 'professor' ? 'wide' : 'tablet-wide'
           return <button key={id} type="button" className="photo-theme-card" aria-pressed={selected}
             onClick={() => {
-              if (!selected) actions.setAppearance({ photoWorkspace: id === 'professor' ? undefined : id })
+              if (!selected) actions.setPhotoWorkspace(id, useRoomPaper)
             }}>
             <span className="photo-theme-image" data-workspace={id} aria-hidden="true">
               <picture>
@@ -35,10 +37,17 @@ export function AppearanceSettings() {
           </button>
         })}
       </div>
+      <label className="room-paper-option">
+        <input type="checkbox" checked={useRoomPaper} onChange={(event) => setUseRoomPaper(event.target.checked)} />
+        Use the room’s paper color for new notes when switching rooms
+      </label>
     </section>
     <section className="settings-section" aria-labelledby="note-defaults-heading">
       <h3 id="note-defaults-heading">New notes</h3>
-      <NoteColorPicker value={defaults.color} onChange={(color) => actions.setNoteDefaults({ color })} />
+      <NoteColorPicker value={defaults.color} onChange={(color) => {
+        actions.setNoteDefaults({ color })
+        setUseRoomPaper(false)
+      }} />
       <div className="appearance-fields">
         <label>Title lettering<select value={defaults.typography} onChange={(event) => actions.setNoteDefaults({ typography: event.target.value as NoteDefaults['typography'] })}>
           <option value="handwritten">Handwritten</option><option value="sans">DM Sans</option>
@@ -51,6 +60,9 @@ export function AppearanceSettings() {
         </select></label>
       </div>
     </section>
-    <button type="button" className="text-button reset-appearance" onClick={() => actions.setNoteDefaults(DEFAULT_NOTE_PREFERENCES)}>Reset note defaults</button>
+    <button type="button" className="text-button reset-appearance" onClick={() => {
+      actions.setNoteDefaults({ ...DEFAULT_NOTE_PREFERENCES, color: PHOTO_WORKSPACES[workspace].defaultColor })
+      setUseRoomPaper(true)
+    }}>Reset note defaults</button>
   </>
 }

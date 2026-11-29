@@ -35,10 +35,11 @@ test('notes select stable paper shapes with a flat adhesive edge and distinct bo
   for (let index = 0; index < PAPER_SHAPE_COUNT; index++) {
     const geometry = createPaperGeometry(index)
     const position = geometry.attributes.position
-    const firstBottomVertex = (24 + 1) * 28
+    const { widthSegments, heightSegments } = geometry.parameters
+    const firstBottomVertex = (widthSegments + 1) * heightSegments
     assert.ok(Math.abs(position.getZ(0)) < 1e-8)
-    assert.ok(Math.abs(position.getZ(24)) < 1e-8)
-    curlSizes.push(position.getZ(firstBottomVertex) - position.getZ(firstBottomVertex + 24))
+    assert.ok(Math.abs(position.getZ(widthSegments)) < 1e-8)
+    curlSizes.push(position.getZ(firstBottomVertex) - position.getZ(firstBottomVertex + widthSegments))
     geometry.dispose()
   }
   assert.ok(curlSizes[0] < 0 && curlSizes[1] > 0)

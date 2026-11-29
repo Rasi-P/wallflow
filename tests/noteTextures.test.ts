@@ -6,7 +6,7 @@ import { NoteTexturePool } from '../src/three/noteTextures.ts'
 import { MAX_NOTES, SAMPLE_NOTES } from '../src/utils/constants.ts'
 
 function mockCanvas(t: TestContext) {
-  const counts = { canvases: 0, fills: 0, composites: 0, scales: [] as number[] }
+  const counts = { canvases: 0, fills: 0, composites: 0, grainUploads: 0, fibrePasses: 0, scales: [] as number[] }
   // Count the real generator's canvas operations without requiring a browser or GPU.
   const documentMock = {
     createElement() {
@@ -18,6 +18,10 @@ function mockCanvas(t: TestContext) {
           fillRect: () => { counts.fills++ },
           drawImage: () => { counts.composites++ },
           createLinearGradient: () => ({ addColorStop() {} }),
+          createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+          putImageData: () => { counts.grainUploads++ },
+          beginPath() {}, moveTo() {}, quadraticCurveTo() {},
+          stroke: () => { counts.fibrePasses++ },
           measureText: (text: string) => ({ width: text.length * 32 }),
           fillText() {},
         }),
@@ -38,7 +42,9 @@ test('60 unique note textures reuse one full-resolution paper finish', (t) => {
   assert.ok(textures.every(({ image }) => image.width === NOTE_TEXTURE_SIZE && image.height === NOTE_TEXTURE_SIZE))
   assert.equal(counts.canvases, MAX_NOTES + 1)
   assert.equal(counts.composites, MAX_NOTES)
-  assert.equal(counts.fills, 55_001 + MAX_NOTES)
+  assert.equal(counts.fills, 1 + MAX_NOTES)
+  assert.equal(counts.grainUploads, 1)
+  assert.equal(counts.fibrePasses, 2)
   textures.forEach((texture) => texture.dispose())
 })
 

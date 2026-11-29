@@ -118,20 +118,75 @@ export type NoteInk = Pick<StickyNoteData, 'title' | 'body' | 'doodle' | 'typogr
 export type NoteArtwork = NoteInk & Pick<StickyNoteData, 'color'>
 let paperFinish: HTMLCanvasElement | undefined
 
+function paintPaperGrain(ctx: CanvasRenderingContext2D, grain: () => number) {
+  const size = NOTE_TEXTURE_SIZE
+  const fields = [16, 128].map((cells) => ({
+    cells, stride: cells + 1, values: Float32Array.from({ length: (cells + 1) ** 2 }, () => grain() - 0.5),
+  }))
+  const pixels = ctx.createImageData(size, size)
+  const weights = fields.map(({ cells }) => Float32Array.from({ length: size }, (_, i) => {
+    const part = (i % (size / cells)) / (size / cells)
+    return part * part * (3 - 2 * part)
+  }))
+  const [cloud, pulp] = fields
+  const [cloudWeights, pulpWeights] = weights
+  const sample = ({ cells, stride, values }: typeof cloud, weight: Float32Array, x: number, y: number) => {
+    const point = Math.floor(y * cells / size) * stride + Math.floor(x * cells / size)
+    const upper = values[point] + (values[point + 1] - values[point]) * weight[x]
+    const lower = values[point + stride] + (values[point + stride + 1] - values[point + stride]) * weight[x]
+    return upper + (lower - upper) * weight[y]
+  }
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Fine tooth survives downsampling, while the lower-frequency variation
+      // stays quiet enough to avoid visible patches across the sheet.
+      const value = 0.033 * sample(cloud, cloudWeights, x, y) +
+        0.116 * sample(pulp, pulpWeights, x, y) + 0.041 * (grain() - grain())
+      const pixel = (y * size + x) * 4
+      const level = value >= 0 ? 253 : 73
+      pixels.data[pixel] = level
+      pixels.data[pixel + 1] = level - 2
+      pixels.data[pixel + 2] = level - 5
+      pixels.data[pixel + 3] = Math.abs(value) * 255
+    }
+  }
+  ctx.putImageData(pixels, 0, 0)
+}
+
 export function getPaperFinish() {
   if (paperFinish) return paperFinish
   const { element, context: ctx } = canvas(NOTE_TEXTURE_SIZE)
   const grain = random(19)
-  for (let i = 0; i < 55000; i++) {
-    ctx.fillStyle = grain() > 0.5 ? 'rgba(255,255,252,0.075)' : 'rgba(72,69,60,0.041)'
-    ctx.fillRect(grain() * NOTE_TEXTURE_SIZE, grain() * NOTE_TEXTURE_SIZE, i % 8 === 0 ? 1 + grain() * 3.8 : 0.6 + grain() * 1.4, 0.65 + grain() * 1.15)
+  paintPaperGrain(ctx, grain)
+  const fibers = Array.from({ length: 3000 }, () => {
+    const x = grain() * NOTE_TEXTURE_SIZE
+    const y = grain() * NOTE_TEXTURE_SIZE
+    const length = 3 + grain() ** 1.9 * 15
+    const direction = (grain() - 0.5) * Math.PI * 1.28
+    return { x, y, dx: Math.cos(direction) * length, dy: Math.sin(direction) * length }
+  })
+  // Adjacent light and dark strands suggest shallow fibers in the pulp.
+  for (const { tint, offset, width } of [
+    { tint: '#655d4d30', offset: 0.65, width: 1.6 },
+    { tint: '#fffdf346', offset: -0.65, width: 1.85 },
+  ]) {
+    ctx.beginPath()
+    for (const { x, y, dx, dy } of fibers) {
+      ctx.moveTo(x, y + offset)
+      ctx.quadraticCurveTo(x + dx * 0.5, y + dy * 0.5 + dx * 0.11 + offset, x + dx, y + dy + offset)
+    }
+    ctx.strokeStyle = tint
+    ctx.lineWidth = width
+    ctx.stroke()
   }
-  const adhesive = ctx.createLinearGradient(0, 0, 0, 190)
-  adhesive.addColorStop(0, 'rgba(65,63,55,0.05)')
-  adhesive.addColorStop(0.55, 'rgba(65,63,55,0.018)')
-  adhesive.addColorStop(1, 'rgba(65,63,55,0)')
-  ctx.fillStyle = adhesive
-  ctx.fillRect(0, 0, NOTE_TEXTURE_SIZE, 190)
+  const weight = ctx.createLinearGradient(0, 0, 0, NOTE_TEXTURE_SIZE)
+  weight.addColorStop(0, '#776b5618')
+  weight.addColorStop(0.032, '#776b5600')
+  weight.addColorStop(0.9, '#fffdf000')
+  weight.addColorStop(0.988, '#fffdf01c')
+  weight.addColorStop(1, '#8b745726')
+  ctx.fillStyle = weight
+  ctx.fillRect(0, 0, NOTE_TEXTURE_SIZE, NOTE_TEXTURE_SIZE)
   paperFinish = element
   return element
 }
@@ -181,7 +236,7 @@ export function paintNoteInk(ctx: CanvasRenderingContext2D, note: NoteInk, ink: 
   y += 25
   const body = note.body || (note.task ? '' : DEFAULT_NOTE_BODY)
   const bodySize = note.largerInk ? 91 : note.phone ? 84 : 62
-  const bodyWeight = note.phone ? 600 : 500
+  const bodyWeight = 600
   ctx.font = `${bodyWeight} ${bodySize}px ${bodyFont}`
   let bodyWriter = lineWriter(ctx, bodySize, note.inlineSketches, aspect)
   let bodyLines = wrap(bodyWriter, body, width)
@@ -215,8 +270,8 @@ export function paintNoteInk(ctx: CanvasRenderingContext2D, note: NoteInk, ink: 
 function paintTaskInk(ctx: CanvasRenderingContext2D, task: TaskInk, font: string, width: number, corner: boolean, firstRow: number, { phone, largerInk }: NoteInk) {
   const fontSize = largerInk ? 93 : phone ? 86 : 59
   const boxSize = phone ? 39 : 32
-  ctx.font = `${phone ? 600 : 500} ${fontSize}px ${font}`
-  ctx.lineWidth = 4
+  ctx.font = `600 ${fontSize}px ${font}`
+  ctx.lineWidth = 5
   for (const [index, row] of task.rows.entries()) {
     const y = firstRow + index * (largerInk ? 96 : phone ? 86 : 68)
     ctx.strokeRect(110, y - boxSize - 2, boxSize, boxSize)
@@ -297,16 +352,17 @@ function drawDoodle(ctx: CanvasRenderingContext2D, doodle: NonNullable<NoteInk['
 
 export function createContactShadow() {
   const { element, context: ctx } = canvas(256)
-  const shade = (radius: number, fill: string, x: number, y: number, width: number, height: number) => {
+  const shade = (radius: number, fill: string, contour: string) => {
     ctx.filter = `blur(${radius}px)`
     ctx.fillStyle = fill
-    ctx.beginPath()
-    ctx.roundRect(x, y, width, height, 6)
-    ctx.fill()
+    ctx.fill(new Path2D(contour))
   }
-  shade(14, 'rgba(74,41,19,0.30)', 43, 50, 187, 179)
-  shade(7, 'rgba(61,39,24,0.20)', 40, 41, 186, 182)
-  shade(3, 'rgba(45,27,18,0.18)', 38, 41, 183, 16)
+  // The top hugs the wall. The lower edge gets a broad penumbra and a closer
+  // core that thins as it approaches the lifted corner on either side.
+  shade(12, '#ffffff44', 'M42 54 L211 52 Q221 132 226 199 Q227 215 233 226 Q141 245 36 226 Q43 197 42 54Z')
+  shade(4.7, '#ffffff51', 'M42 43 Q128 37 214 40 Q215 140 220 200 Q218 214 204 218 Q135 231 54 219 Q41 209 41 197Z')
+  shade(1.5, '#ffffff67', 'M37 37 Q134 34 219 37 L219 47 Q128 43 38 47Z')
+  shade(5.2, '#ffffff45', 'M50 213 Q123 222 210 211 L218 218 Q137 238 43 222Z')
   const texture = new CanvasTexture(element)
   texture.colorSpace = SRGBColorSpace
   return texture

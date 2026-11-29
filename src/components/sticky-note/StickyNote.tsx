@@ -36,10 +36,13 @@ interface NoteProps {
   paperGeometry: PlaneGeometry
   contactGeometry: PlaneGeometry
   contactMaterial: MeshBasicMaterial
+  shadowX: number
   paperMotions: Set<PaperMotionFrame>
   attachmentGeometry: PlaneGeometry
-  attachmentMaterial?: MeshBasicMaterial
-  attachmentKind: 'tape' | 'pin' | 'clip'
+  attachmentMaterial: MeshBasicMaterial
+  attachmentX: number
+  attachmentY: number
+  attachmentAngle: number
   compact: boolean
   phone?: boolean
   largerInk?: boolean
@@ -48,7 +51,8 @@ interface NoteProps {
 
 const ignoreRaycast = () => null
 
-export const StickyNote = memo(function StickyNote({ note, visible, depth, paperGeometry, contactGeometry, contactMaterial, paperMotions, bindSurface, attachmentGeometry, attachmentMaterial, attachmentKind, compact, phone, largerInk }: NoteProps) {
+export const StickyNote = memo(function StickyNote({ note, visible, depth, paperGeometry, contactGeometry, contactMaterial, shadowX, paperMotions, bindSurface, attachmentGeometry, attachmentMaterial,
+  attachmentX, attachmentY, attachmentAngle, compact, phone, largerInk }: NoteProps) {
   const group = useRef<Group>(null)
   const footprint = useRef<Group>(null)
   const paper = useRef<Mesh>(null)
@@ -99,7 +103,7 @@ export const StickyNote = memo(function StickyNote({ note, visible, depth, paper
         }
       }
       const amount = Math.min(1, lift / 0.075)
-      shadow.position.set(0.06 + amount * 0.06, -0.09 - amount * 0.08, NOTE_CONTACT_DEPTH)
+      shadow.position.set(shadowX + Math.sign(shadowX) * amount * 0.06, -0.10 - amount * 0.08, NOTE_CONTACT_DEPTH)
       shadow.scale.set(1 + amount * 0.04, 1 + amount * 0.06, 1)
       if (lift > 0) {
         state.material ??= contactMaterial.clone()
@@ -112,7 +116,7 @@ export const StickyNote = memo(function StickyNote({ note, visible, depth, paper
       }
     }
     return lift !== state.target
-  }, [contactMaterial, depth, size, note.rotation])
+  }, [contactMaterial, depth, size, note.rotation, shadowX])
 
   useLayoutEffect(() => () => {
     paperMotions.delete(frame)
@@ -120,14 +124,14 @@ export const StickyNote = memo(function StickyNote({ note, visible, depth, paper
     if (state.material) {
       if (contact.current) {
         contact.current.material = contactMaterial
-        contact.current.position.set(0.06, -0.09, NOTE_CONTACT_DEPTH)
+        contact.current.position.set(shadowX, -0.10, NOTE_CONTACT_DEPTH)
         contact.current.scale.setScalar(1)
       }
       state.material.dispose()
     }
     state.material = null
     state.target = state.lift = 0
-  }, [contactMaterial, frame, paperMotions])
+  }, [contactMaterial, frame, paperMotions, shadowX])
 
   function animateLift(target: number) {
     motion.current.target = target
@@ -226,7 +230,7 @@ export const StickyNote = memo(function StickyNote({ note, visible, depth, paper
   return (
     <group ref={group} visible={visible} position={[...note.position, 0]} rotation={[0, 0, note.rotation]} name={`note-${note.id}`}>
       <group ref={footprint} scale={[size[0] / NOTE_WIDTH, size[1] / NOTE_HEIGHT, 1]}>
-      <mesh ref={contact} position={[0.06, -0.09, NOTE_CONTACT_DEPTH]} geometry={contactGeometry} material={contactMaterial} raycast={() => null} />
+      <mesh ref={contact} position={[shadowX, -0.10, NOTE_CONTACT_DEPTH]} geometry={contactGeometry} material={contactMaterial} raycast={() => null} />
       <mesh ref={paper} position={[0, 0, depth]} geometry={paperGeometry} raycast={visible ? Mesh.prototype.raycast : ignoreRaycast}
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp}
         onClick={(e) => { if (useWallStore.getState().mode === 'select') e.stopPropagation() }}
@@ -237,10 +241,9 @@ export const StickyNote = memo(function StickyNote({ note, visible, depth, paper
         }}
         onPointerOver={(e) => { if (useWallStore.getState().mode === 'select') { e.stopPropagation(); gl.domElement.style.cursor = 'grab' } }}
         onPointerOut={() => { if (!drag.current) gl.domElement.style.cursor = '' }}>
-        <meshStandardMaterial ref={material} roughness={0.97} side={DoubleSide} opacity={1} transparent={false} depthTest depthWrite />
-        {attachmentMaterial && <mesh position={[attachmentKind === 'tape' ? -0.16 : attachmentKind === 'clip' ? 0.89 : 0.04, NOTE_HEIGHT / 2 - 0.04, 0.00065]}
-          rotation={[0, 0, attachmentKind === 'tape' ? 0.035 : attachmentKind === 'clip' ? -0.17 : 0]}
-          geometry={attachmentGeometry} material={attachmentMaterial} raycast={ignoreRaycast} />}
+        <meshStandardMaterial ref={material} roughness={0.97} side={DoubleSide} vertexColors opacity={1} transparent={false} depthTest depthWrite />
+        <mesh position={[attachmentX, attachmentY, 0.014]} rotation={[0, 0, attachmentAngle]}
+          geometry={attachmentGeometry} material={attachmentMaterial} raycast={ignoreRaycast} />
       </mesh>
       {selected && !editing && <mesh position={[0, 0, depth - 0.015]} raycast={() => null}>
         <planeGeometry args={[NOTE_WIDTH + 0.078, NOTE_HEIGHT + 0.078]} />

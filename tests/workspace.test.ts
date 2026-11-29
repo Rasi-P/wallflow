@@ -159,7 +159,7 @@ test('an obsolete photo workspace restores Professor’s Study and keeps the exi
   const restored = open().wall.getState()
   assert.deepEqual(restored.appearance, presentation.appearance)
   assert.equal(restored.notes[1].color, 'mint')
-  assert.deepEqual(photoPaperColors('professor', 'yellow'), ['yellow', 'pink', 'green', 'blue', 'violet'])
+  assert.deepEqual(photoPaperColors('professor', 'yellow'), ['yellow', 'cream', 'pink', 'white', 'green', 'blue', 'violet'])
   assert.ok(photoPaperColors('professor', 'mint').includes('mint'))
   assert.ok(photoPaperColors('teacher', 'cream').includes('cream'))
   assert.ok(photoPaperColors('scientist', 'grey').includes('white'))

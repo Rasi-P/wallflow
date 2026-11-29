@@ -18,6 +18,9 @@ function mockCanvas(t: TestContext) {
       const canvas = { width: 0, height: 0, getContext: () => ({
         canvas, fillRect() {}, drawImage() {}, fillText() {}, clearRect() {},
         createLinearGradient: () => ({ addColorStop() {} }),
+        createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+        putImageData() {},
+        beginPath() {}, moveTo() {}, quadraticCurveTo() {}, stroke() {},
         measureText: (text: string) => ({ width: text.length * 32 }),
         getImageData() {
           count.readbacks++

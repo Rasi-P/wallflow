@@ -3,9 +3,9 @@ import { NOTE_HEIGHT, NOTE_WIDTH } from '../utils/constants.ts'
 import { notePaperSeed } from './paperStyle.ts'
 
 const paperShapes = [
-  { side: 1, reach: 0.42, bend: 0.036, angle: 2.15, phase: 0 },
-  { side: -1, reach: 0.38, bend: 0.035, angle: 2.06, phase: 1.15 },
-  { side: 1, reach: 0.48, bend: 0.039, angle: 2.23, phase: 2.5 },
+  { side: 1, reach: 0.39, bend: 0.036, angle: 2.16, phase: 0 },
+  { side: -1, reach: 0.36, bend: 0.035, angle: 2.08, phase: 1.15 },
+  { side: 1, reach: 0.43, bend: 0.039, angle: 2.22, phase: 2.5 },
 ]
 export const PAPER_SHAPE_COUNT = paperShapes.length
 
@@ -40,11 +40,12 @@ export function createPaperGeometry(variant = 0) {
     const inset = shape.reach * (curl - Math.sin(angle) / shape.angle) * Math.SQRT1_2
     const freeEdge = down ** 4
     const softSide = (1 - curlSide) ** 7 * freeEdge
+    const across = 4 * x * (1 - x)
     const edgeX = (2 * x - 1) ** 7 * (0.009 * Math.sin(down * 15 + shape.phase) + 0.002 * Math.sin(down * 44))
     const edgeY = (1 - 2 * down) ** 7 * (0.006 * Math.sin(x * 15 + shape.phase) + 0.002 * Math.sin(x * 48))
-    const bow = down ** 2 * (shape.bend + 0.004 * Math.sin(x * 7 + shape.phase))
+    const bow = down ** 2 * (shape.bend + 0.012 * across + 0.004 * Math.sin(x * 7 + shape.phase))
     positions.setXYZ(i, (x - 0.5) * NOTE_WIDTH + edgeX - shape.side * inset,
-      (0.5 - down) * NOTE_HEIGHT + edgeY + 0.018 * freeEdge + 0.058 * softSide + inset,
+      (0.5 - down) * NOTE_HEIGHT + edgeY + (0.014 + 0.036 * (1 - across)) * freeEdge + 0.043 * softSide + inset,
       bow + 0.035 * softSide + 0.055 * (1 - Math.cos(angle)))
     faceUvs.setXY(i, x, 1 - down)
     const light = 1.035 - 0.037 * (1 - down) ** 16 + 0.036 * freeEdge +

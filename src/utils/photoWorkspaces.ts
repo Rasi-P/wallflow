@@ -11,7 +11,7 @@ export const PHOTO_WORKSPACES: Record<PhotoWorkspace, { name: string; asset: str
   },
   scientist: {
     name: 'Scientist’s Thinking Lab', asset: 'scientists-thinking-lab',
-    defaultColor: 'green', colors: ['green', 'blue', 'violet', 'white', 'mint', 'grey'],
+    defaultColor: 'green', colors: ['green', 'blue', 'violet', 'cream', 'mint', 'white', 'grey'],
   },
 }
 

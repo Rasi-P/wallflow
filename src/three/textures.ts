@@ -6,6 +6,7 @@ import { NOTE_BODY_FONT, NOTE_TITLE_FONTS } from '../utils/appearance.ts'
 import { inlineNoteParts, noteGraphemes, sketchMarker } from '../utils/noteText.ts'
 import { isSketchId, SKETCHES, SKETCH_DETAIL_WIDTH, SKETCH_OUTLINE_WIDTH } from '../utils/sketches.ts'
 import type { SketchId } from '../utils/sketches.ts'
+import { paperPigment } from './paperStyle.ts'
 
 function canvas(size: number) {
   const element = document.createElement('canvas')
@@ -192,8 +193,8 @@ export function getPaperFinish() {
 }
 
 function paintNote(ctx: CanvasRenderingContext2D, note: NoteArtwork) {
-  const { paper, ink } = NOTE_COLORS[note.color]
-  ctx.fillStyle = paper
+  const { ink } = NOTE_COLORS[note.color]
+  ctx.fillStyle = paperPigment[note.color]
   ctx.fillRect(0, 0, NOTE_TEXTURE_SIZE, NOTE_TEXTURE_SIZE)
   ctx.drawImage(getPaperFinish(), 0, 0)
   if (note.phone) {
@@ -357,12 +358,12 @@ export function createContactShadow() {
     ctx.fillStyle = fill
     ctx.fill(new Path2D(contour))
   }
-  // The top hugs the wall. The lower edge gets a broad penumbra and a closer
-  // core that thins as it approaches the lifted corner on either side.
-  shade(12, '#ffffff44', 'M42 54 L211 52 Q221 132 226 199 Q227 215 233 226 Q141 245 36 226 Q43 197 42 54Z')
-  shade(4.7, '#ffffff51', 'M42 43 Q128 37 214 40 Q215 140 220 200 Q218 214 204 218 Q135 231 54 219 Q41 209 41 197Z')
-  shade(1.5, '#ffffff67', 'M37 37 Q134 34 219 37 L219 47 Q128 43 38 47Z')
-  shade(5.2, '#ffffff45', 'M50 213 Q123 222 210 211 L218 218 Q137 238 43 222Z')
+  // The pressed edge stays close to the paper. The lower half casts a wider
+  // shadow to the side opposite the key light, with a denser core under it.
+  shade(11.5, '#ffffff63', 'M42 44 Q133 33 218 42 Q224 141 240 203 Q244 217 237 231 Q141 244 37 225 Q40 144 42 44Z')
+  shade(5.4, '#ffffff71', 'M42 41 Q133 35 218 39 Q219 133 232 198 Q235 214 225 224 Q139 236 47 220 Q40 197 42 41Z')
+  shade(2.2, '#ffffff5c', 'M37 35 Q128 33 219 36 L219 45 Q127 43 38 47Z')
+  shade(4.0, '#ffffff52', 'M47 207 Q122 222 227 209 L227 218 Q135 238 44 220Z')
   const texture = new CanvasTexture(element)
   texture.colorSpace = SRGBColorSpace
   return texture

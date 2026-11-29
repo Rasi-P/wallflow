@@ -1,5 +1,19 @@
-import type { PhotoWorkspace } from '../types/wall.ts'
+import type { NoteColor, PhotoWorkspace } from '../types/wall.ts'
 import { NOTE_HEIGHT, NOTE_WIDTH } from '../utils/constants.ts'
+
+// Diffuse paper colors compensate for the photograph-matched room lighting.
+// Each stored color keeps the same pigment across all three rooms.
+export const paperPigment = {
+  yellow: '#ffeb8c',
+  cream: '#ffefd7',
+  pink: '#ffc3ca',
+  blue: '#c9dff5',
+  green: '#d9e6c0',
+  violet: '#e8cdf1',
+  mint: '#d7ecd8',
+  white: '#faf4eb',
+  grey: '#dfe4ea',
+} satisfies Record<NoteColor, string>
 
 const roomAttachments = {
   professor: ['brass-pin', 'tape', 'wood-pin'],

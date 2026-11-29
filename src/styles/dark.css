@@ -1,0 +1,195 @@
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) {
+  --control-ink: #3d322b;
+  --control-meta: #625449;
+  --control-field: #fcf8f1;
+  --control-border: #8d7969;
+  --control-focus: #a64d39;
+  --control-hover: #ece2d8;
+  --control-pressed: #e5d3c6;
+  --control-selected: #f0ded4;
+  --control-selected-ink: #733b2c;
+  --control-success: #43533a;
+  --control-error: #862e25;
+}
+
+/* The compact workspace keeps its original dark surfaces. */
+:root[data-wall-theme="dark"] .wallflow-app--compact {
+  --ink: #f8eee3;
+  --muted: #c6b7a8;
+  --panel: #312a25;
+  --field: #27211d;
+  --line: #584940;
+  --control-ink: var(--ink);
+  --control-meta: var(--muted);
+  --control-field: var(--field);
+  --control-border: #9b826f;
+  --control-focus: #e6a08a;
+  --control-hover: #48392f;
+  --control-pressed: #544237;
+  --control-selected: #573b30;
+  --control-selected-ink: #ffd3c3;
+  --control-success: #c0d0b7;
+  --control-error: #ffb6a4;
+}
+
+:root[data-widget-theme="dark"] { --control-focus: var(--widget-action); }
+:root[data-widget-theme="dark"] .widget-editor {
+  --control-ink: var(--widget-ink);
+  --control-meta: #d7c3af;
+  --control-field: #30261e;
+  --control-border: #a0846d;
+  --control-focus: var(--widget-action);
+  --control-hover: #594132;
+  --control-pressed: #62483a;
+  --control-selected: #654737;
+  --control-selected-ink: #ffdfca;
+}
+
+/* Preserve the paper colors of the editor and the existing artwork picker. */
+:root[data-wall-theme="dark"] .inline-note-editor,
+:root[data-widget-theme="dark"] .widget-editor .note-artwork-panel {
+  --control-ink: currentColor;
+  --control-meta: currentColor;
+  --control-field: #fff6;
+  --control-border: #816a55;
+  --control-focus: #894637;
+  --control-hover: #fff7;
+  --control-pressed: #fffa;
+  --control-selected: #fff9;
+  --control-selected-ink: #60362b;
+}
+
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 2px;
+}
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(button, input, select, textarea):disabled {
+  opacity: .58;
+}
+:root[data-wall-theme="dark"] :is(.icon-button, .text-button, .section-focus, .search-result, .due-note-row) {
+  color: var(--control-ink);
+}
+:root[data-wall-theme="dark"] .header-actions .icon-button { border-color: var(--control-border); }
+:root[data-wall-theme="dark"] :is(.app-header .save-status > span, .board-index, .zoom-value, .field-label,
+  .capture-feedback, .panel-empty, .search-result small, .search-result > span > span, .section-hint,
+  .archived-note-title small, .today-checklist .is-done span, .today-checklist-toggle, .reminder-permission) {
+  color: var(--control-meta);
+}
+:root[data-wall-theme="dark"] :is(.save-status svg, .daily-progress) { color: var(--control-success); }
+:root[data-wall-theme="dark"] :is(.task-overdue, .text-button.danger, .board-delete-option, .board-management-error, [role="alert"]) {
+  color: var(--control-error);
+}
+:root[data-wall-theme="dark"] .save-status.is-error :is(span, svg) { color: var(--control-error); }
+:root[data-wall-theme="dark"] :is(.archive-confirm, .sign-in-notice) {
+  --control-ink: #3d322b;
+  --control-hover: #ece2d8;
+  --control-pressed: #e5d3c6;
+  --control-error: #862e25;
+  color: var(--control-error);
+}
+:root[data-wall-theme="dark"] :is(.task-paper-dot, .result-note-icon) { color: #4b453b; }
+:root[data-wall-theme="dark"] .photo-theme-card { color: #40362d; }
+
+:root[data-wall-theme="dark"] :is(.primary-button, .add-note-button, .compact-wall-tools .compact-add,
+  .wallflow-app--compact .header-actions .compact-capture-trigger, .sign-in-button),
+:root[data-wall-theme="dark"] .inline-note-footer > button {
+  background-color: var(--accent);
+  color: #fffaf4;
+  border-color: var(--accent);
+}
+:root[data-wall-theme="dark"] :is(.primary-button, .add-note-button, .compact-wall-tools .compact-add,
+  .wallflow-app--compact .header-actions .compact-capture-trigger, .sign-in-button):hover:not(:disabled),
+:root[data-wall-theme="dark"] .inline-note-footer > button:hover {
+  background-color: #95432f;
+  color: #fffaf4;
+}
+:root[data-wall-theme="dark"] :is(.board-delete-button, .archive-confirm .archive-delete) {
+  color: #fffaf4;
+  background-color: #983f31;
+}
+:root[data-wall-theme="dark"] :is(.board-delete-button, .archive-confirm .archive-delete):hover:not(:disabled) {
+  background-color: #7f3428;
+}
+:root[data-wall-theme="dark"] :is(.icon-button:hover, .text-button:hover, .section-focus:hover, .search-result:hover,
+  .due-note-row:hover, .today-checklist-toggle:hover, .clear-wall-filters:hover,
+  .board-management-options button:hover, .archive-confirm button:hover):not(:disabled, .compact-capture-trigger, .compact-add, .archive-delete) {
+  background-color: var(--control-hover);
+  color: var(--control-ink);
+}
+:root[data-wall-theme="dark"] :is(.header-actions .icon-button.is-active, .icon-button.is-active,
+  .task-panel-views button[aria-pressed="true"], .today-plan-button[aria-pressed="true"], .clear-wall-filters) {
+  color: var(--control-selected-ink);
+  background-color: var(--control-selected);
+}
+:root[data-wall-theme="dark"] :is(.task-panel-views button, .icon-button, .text-button):active:not(:disabled, .compact-capture-trigger, .compact-add) {
+  background-color: var(--control-pressed);
+}
+:root[data-wall-theme="dark"] .task-panel-views button { color: var(--control-meta); }
+:root[data-wall-theme="dark"] .task-panel-views button:hover:not([aria-pressed="true"]) {
+  background-color: var(--control-hover);
+  color: var(--control-ink);
+}
+:root[data-wall-theme="dark"] .task-panel-views button[aria-pressed="true"] { color: var(--control-selected-ink); }
+:root[data-wall-theme="dark"] .color-swatch:is(.is-selected, :hover)::before { border-color: var(--control-focus); }
+:root[data-wall-theme="dark"] .photo-theme-card:is([aria-pressed="true"], :focus-visible) { border-color: var(--control-focus); }
+:root[data-wall-theme="dark"] [data-tooltip]::after { border-color: var(--control-border); }
+
+:root[data-wall-theme="dark"] :is(.search-field, .text-input, .search-filters select, .note-section-field select,
+  .add-section input, .today-plan-search, .appearance-fields select, .mobile-theme-field select, .capture-content :is(textarea, select)) {
+  color: var(--control-ink);
+  background-color: var(--control-field);
+  border-color: var(--control-border);
+}
+:root[data-wall-theme="dark"] .search-field { color: var(--control-meta); }
+:root[data-wall-theme="dark"] .search-field input { color: var(--control-ink); outline: none; }
+:root[data-wall-theme="dark"] :is(.search-field, .compact-board-picker):focus-within { outline-color: var(--control-focus); }
+:root[data-wall-theme="dark"] .search-filters label[data-filter-active="true"] {
+  color: var(--control-selected-ink);
+}
+:root[data-wall-theme="dark"] .search-filters label[data-filter-active="true"] > select {
+  border-color: var(--control-focus);
+  background-color: var(--control-selected);
+  color: var(--control-selected-ink);
+}
+:root[data-wall-theme="dark"] .wallflow-app--compact select { color-scheme: dark; }
+:root[data-wall-theme="dark"] .wallflow-app--compact .inline-note-editor select { color-scheme: light; }
+:root[data-wall-theme="dark"] :is(.today-entry input[type="checkbox"], .daily-progress progress, .starter-choice input) {
+  accent-color: var(--control-focus);
+}
+:root[data-wall-theme="dark"] .toggle-label input { background-color: var(--control-field); box-shadow: inset 0 0 0 1px var(--control-border); }
+:root[data-wall-theme="dark"] .toggle-label input:checked { background-color: var(--accent); box-shadow: none; }
+:root[data-wall-theme="dark"] .toggle-label input::after { background-color: #fffaf4; }
+
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(input, textarea)::placeholder {
+  color: var(--control-meta);
+  opacity: 1;
+}
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(.inline-note-editor textarea,
+  .note-task-fields :is(input, select), .note-reminder-editor input, .checklist-add input, .checklist-text, .note-artwork-search) {
+  background-color: var(--control-field);
+  border-color: var(--control-border);
+  color: var(--control-ink);
+}
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(.inline-note-editor textarea:focus, .checklist-text:focus) {
+  background-color: var(--control-field);
+  border-color: var(--control-focus);
+}
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-artwork-search:focus-within { outline-color: var(--control-focus); }
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-artwork-search input:focus-visible { outline: none; }
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(.note-artwork-tools button:hover,
+  .note-artwork-heading button:hover, .note-artwork-categories button:hover, .note-sketch-placement button:hover,
+  .note-artwork-grid button:hover, .note-task-toggle:hover, .note-reminder-toggle:hover, .task-mini-button:hover:not(:disabled),
+  .note-reminder-actions button:hover:not(:disabled)) { background-color: var(--control-hover); }
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) :is(.note-artwork-grid button, .note-artwork-categories button,
+  .note-sketch-placement button)[aria-pressed="true"],
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-artwork-tools button[aria-expanded="true"] {
+  background-color: var(--control-selected);
+  color: var(--control-selected-ink);
+  border-color: var(--control-border);
+}
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-artwork-grid button:focus-visible { outline-color: var(--control-focus); }
+:root:is([data-wall-theme="dark"], [data-widget-theme="dark"]) .note-task-details input[type="checkbox"] { accent-color: var(--control-focus); }
+
+:root[data-widget-theme="dark"] :is(.widget-footer .widget-cancel:hover, .widget-preview-close button:hover) { background-color: #594132; }
+:root[data-widget-theme="dark"] .widget-footer .widget-done:hover { background-color: #f2ad90; }
+:root[data-widget-theme="dark"] .widget-error { color: #ffb6a4; }

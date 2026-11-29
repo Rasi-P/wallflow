@@ -1,7 +1,6 @@
 package com.wallflow.capture
 
 import android.app.Activity
-import android.content.res.Configuration
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
@@ -173,7 +172,7 @@ class WidgetCaptureActivity : Activity() {
                     if (closing || web !== view) return@account
                     owner = account
                     target = note?.let { WidgetEdit(it.board, it.note) }
-                    val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+                    val dark = wallflowUsesDarkTheme()
                     reply.postMessage(JSONObject().put("type", "account").put("signedIn", account != null)
                         .put("dark", dark).put("preview", preview).put("note", note?.note ?: JSONObject.NULL).toString())
                 }

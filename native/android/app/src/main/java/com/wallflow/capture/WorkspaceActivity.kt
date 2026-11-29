@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.Network
@@ -20,6 +19,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -68,8 +68,7 @@ class WorkspaceActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val light = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
-        val background = Color.parseColor(if (light) "#F4F0E8" else "#24201D")
+        val background = workspaceBackground()
         root = FrameLayout(this).apply { setBackgroundColor(background) }
         splash = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -79,7 +78,8 @@ class WorkspaceActivity : Activity() {
         }
         root.addView(splash, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
-        setWindowInsets(light)
+        setWindowInsets()
+        applyWorkspaceTheme()
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::goBack)
         }
@@ -136,12 +136,9 @@ class WorkspaceActivity : Activity() {
     @Deprecated("Android versions below API 33 use this callback.")
     override fun onBackPressed() = goBack()
 
-    private fun setWindowInsets(light: Boolean) {
+    private fun setWindowInsets() {
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
-            val appearance = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (light) appearance else 0, appearance)
             root.setOnApplyWindowInsetsListener { view, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 val keyboard = insets.getInsets(WindowInsets.Type.ime())
@@ -152,15 +149,42 @@ class WorkspaceActivity : Activity() {
         } else root.fitsSystemWindows = true
     }
 
+    private fun workspaceBackground() = Color.parseColor(if (wallflowUsesDarkTheme()) "#24201D" else "#F4F0E8")
+
+    private fun applyWorkspaceTheme() {
+        val dark = wallflowUsesDarkTheme()
+        val background = workspaceBackground()
+        root.setBackgroundColor(background)
+        splash.setBackgroundColor(background)
+        web?.setBackgroundColor(background)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else mask, mask)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            @Suppress("DEPRECATION")
+            window.statusBarColor = background
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = background
+        }
+    }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun displaySplash(message: String, failed: Boolean = false) {
         splash.removeAllViews()
-        splash.addView(TextView(this).apply { text = "WALLFLOW"; textSize = 29f; gravity = Gravity.CENTER })
+        val dark = wallflowUsesDarkTheme()
+        fun TextView.splashInk() {
+            if (dark) setTextColor(Color.parseColor("#F5EDE6"))
+            else if (systemUsesDarkTheme()) setTextColor(Color.parseColor("#3F4139"))
+        }
+        splash.addView(TextView(this).apply { text = "WALLFLOW"; textSize = 29f; gravity = Gravity.CENTER; splashInk() })
         splash.addView(TextView(this).apply {
             text = message
             textSize = 16f
             gravity = Gravity.CENTER
+            splashInk()
             setPadding(0, dp(12), 0, dp(18))
         })
         if (failed) {
@@ -184,6 +208,7 @@ class WorkspaceActivity : Activity() {
         val resources = WorkspaceAssets(this, app.project)
         WebView.setWebContentsDebuggingEnabled(false)
         val view = WebView(this)
+        view.setBackgroundColor(workspaceBackground())
         web = view
         with(view.settings) {
             javaScriptEnabled = true
@@ -241,6 +266,7 @@ class WorkspaceActivity : Activity() {
             }
         }
         when (request.optString("type")) {
+            "appearance" -> if (saveInterfaceTheme(request.optString("preference"))) applyWorkspaceTheme()
             "ready" -> { splash.visibility = View.GONE; sendPermission(); reply(true, JSONObject.NULL) }
             "session" -> app.workspaceCredential(internetAvailable()) { session, unavailable ->
                 if (web === sender) pageOwner = session?.owner

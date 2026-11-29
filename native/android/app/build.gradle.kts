@@ -37,8 +37,8 @@ android {
         applicationId = configuredPackage
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.5.2"
+        versionCode = 9
+        versionName = "1.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["wallflowHost"] = configuredHost.ifBlank { "unconfigured.example" }
         buildConfigField("String", "SUPABASE_URL", quoted(configuredProject.trimEnd('/')))

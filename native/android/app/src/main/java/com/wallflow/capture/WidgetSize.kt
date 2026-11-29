@@ -1,20 +1,22 @@
 package com.wallflow.capture
 
-internal enum class WidgetSize(val columns: Int) {
-    SMALL(0), WIDE(0), MEDIUM(1), LARGE(2);
+internal enum class WidgetSize(val columns: Int, val rows: Int) {
+    COMPACT(0, 0), HORIZONTAL(2, 1), STANDARD(2, 2), WIDE(3, 2), LARGE(2, 4);
 
-    fun slots(height: Float): Int = when (this) {
-        SMALL, WIDE -> 0
-        MEDIUM -> 2
-        LARGE -> if (height >= 320) 8 else if (height >= 250) 6 else 4
+    fun rowCount(height: Float) = when {
+        this == LARGE && height < 286f -> 3
+        else -> rows
     }
+
+    fun slots(height: Float) = columns * rowCount(height)
 
     companion object {
         fun fit(width: Float, height: Float): WidgetSize = when {
-            width < 106 -> SMALL
-            height < 112 -> WIDE
-            width < 224 -> MEDIUM
-            else -> LARGE
+            width < 106f || height < 48f -> COMPACT
+            height < 112f -> HORIZONTAL
+            width >= 224f && height >= 220f -> LARGE
+            width >= 250f -> WIDE
+            else -> STANDARD
         }
     }
 }

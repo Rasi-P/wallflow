@@ -1,21 +1,28 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_background" android:contentDescription="@string/widget_add_note">
+    android:background="@drawable/widget_panel" android:clipToOutline="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-        android:gravity="center_vertical" android:paddingHorizontal="9dp">
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/widget_wordmark" android:textColor="@color/widget_accent"
-                android:fontFamily="@font/widget_kalam" android:includeFontPadding="false" android:textSize="12sp" android:maxLines="1" />
-            <TextView android:id="@+id/widget_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/widget_add_note" android:textColor="@color/widget_ink"
-                android:fontFamily="@font/dm_sans" android:ellipsize="end" android:maxLines="2" android:textSize="10sp" />
+        android:paddingHorizontal="6dp" android:paddingTop="3dp" android:paddingBottom="3dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical">
+            <ImageView android:layout_width="10dp" android:layout_height="10dp" android:layout_marginStart="2dp"
+                android:src="@drawable/widget_home_brand" android:importantForAccessibility="no" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginStart="3dp" android:text="@string/widget_wordmark" android:textColor="@color/widget_home_ink"
+                android:fontFamily="@font/dm_sans" android:textStyle="bold" android:includeFontPadding="false" android:textSize="8sp" android:maxLines="1" />
+            <LinearLayout android:id="@id/widget_pages" android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:gravity="center_vertical">
+                <ImageView android:id="@id/widget_previous" android:layout_width="14dp" android:layout_height="match_parent"
+                    android:padding="2dp" android:src="@drawable/widget_home_previous" android:contentDescription="@string/widget_previous" />
+                <TextView android:id="@id/widget_page_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans" android:textSize="6sp" android:includeFontPadding="false" android:textColor="@color/widget_home_ink" />
+                <ImageView android:id="@id/widget_next" android:layout_width="14dp" android:layout_height="match_parent"
+                    android:padding="2dp" android:src="@drawable/widget_home_next" android:contentDescription="@string/widget_next" />
+            </LinearLayout>
+            <ImageView android:id="@id/widget_refresh" android:layout_width="17dp" android:layout_height="match_parent"
+                android:padding="4dp" android:src="@drawable/widget_refresh" android:contentDescription="@string/widget_refresh" />
+            <ImageView android:id="@id/widget_add" android:layout_width="20dp" android:layout_height="match_parent"
+                android:padding="2dp" android:src="@drawable/widget_add" android:contentDescription="@string/widget_add_note" />
         </LinearLayout>
-        <ImageView android:layout_width="33dp" android:layout_height="33dp" android:layout_marginStart="2dp"
-            android:src="@drawable/widget_add" android:importantForAccessibility="no" />
+        <include layout="@layout/widget_grid" />
     </LinearLayout>
-    <ImageView android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="bottom|end"
-        android:layout_marginEnd="1dp" android:layout_marginBottom="2dp"
-        android:src="@drawable/widget_fold" android:importantForAccessibility="no" />
 </FrameLayout>

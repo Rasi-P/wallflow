@@ -1,12 +1,17 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/widget_background" android:contentDescription="@string/widget_add_note">
-    <ImageView android:layout_width="14dp" android:layout_height="16dp"
-        android:layout_gravity="top|center_horizontal" android:layout_marginTop="3dp"
-        android:src="@drawable/widget_pin" android:importantForAccessibility="no" />
-    <ImageView android:layout_width="38dp" android:layout_height="38dp" android:layout_gravity="center"
-        android:layout_marginTop="3dp" android:src="@drawable/widget_plus" android:importantForAccessibility="no" />
-    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="bottom|end"
-        android:layout_marginEnd="1dp" android:layout_marginBottom="2dp"
-        android:src="@drawable/widget_fold" android:importantForAccessibility="no" />
-</FrameLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_panel" android:gravity="center" android:orientation="vertical"
+    android:padding="3dp" android:contentDescription="@string/widget_add_note">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="11dp" android:gravity="center_vertical">
+        <ImageView android:layout_width="8dp" android:layout_height="8dp"
+            android:src="@drawable/widget_home_brand" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="2dp"
+            android:text="@string/widget_wordmark" android:textColor="@color/widget_home_ink" android:fontFamily="@font/dm_sans"
+            android:textStyle="bold" android:includeFontPadding="false" android:textSize="6sp" android:maxLines="1" />
+    </LinearLayout>
+    <ImageView android:layout_width="34dp" android:layout_height="0dp" android:layout_weight="1"
+        android:src="@drawable/widget_plus" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/widget_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:text="@string/widget_add_note" android:textColor="@color/widget_home_ink"
+        android:fontFamily="@font/dm_sans" android:textSize="7sp" android:maxLines="2" android:includeFontPadding="false" />
+</LinearLayout>

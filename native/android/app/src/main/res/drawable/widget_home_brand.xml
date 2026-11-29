@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="315" android:startColor="#FF9C59" android:endColor="#D9632D" />
+            <corners android:radius="3.5dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/wallflow_launcher_mark" />
+</layer-list>

@@ -1,0 +1,13 @@
+{
+  "appId": "com.wallflow.capture",
+  "latestVersion": "1.7.0",
+  "versionCode": 10,
+  "minimumSupportedVersionCode": 10,
+  "apkUrl": "https://github.com/Rasi-P/wallflow/releases/download/android-v1.7.0/wallflow-1.7.0.apk",
+  "sha256": "1e5db2d1b8a5f7579ce649d7e99c0fb97ce0fa3d43f39a3592148eea8d2df349",
+  "fileSize": 5412328,
+  "releaseNotes": [
+    "WALLFLOW Android 1.7.0 release."
+  ],
+  "publishedAt": "2026-11-30T12:43:37Z"
+}

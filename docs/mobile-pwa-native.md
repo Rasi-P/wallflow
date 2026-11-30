@@ -24,7 +24,7 @@ Use Vite development for UI iteration. Use the production build on localhost or 
 - A cold offline launch opens a downloaded account workspace only when the browser still has the exact, unexpired Supabase session previously verified with that workspace. An expired or missing session requires reconnecting before accessing account data. Device-only boards remain available from sign-in.
 - Web reminders use the existing in-app scheduler and available browser notification permission.
 
-The default build serves the checked-in [Android association](../public/.well-known/assetlinks.json) for the WALLFLOW debug APK on `wallflow-chi.vercel.app`. Leave the Android build variables unset on that deployment to use this file. Set both Android variables to override it for another signing configuration on a dedicated preview. Set both iOS variables to publish a Universal Links association for that platform.
+The default build serves the checked-in [Android association](../public/.well-known/assetlinks.json) for the WALLFLOW debug and permanent release certificates on `wallflow-chi.vercel.app`. Leave the Android build variables unset on that deployment to use this file. Set both Android variables to override it for another signing configuration on a dedicated preview. Set both iOS variables to publish a Universal Links association for that platform.
 
 | Build variable | Value |
 | --- | --- |

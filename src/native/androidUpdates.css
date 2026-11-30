@@ -1,0 +1,32 @@
+.android-update-dialog {
+  border: 1px solid var(--line);
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 5vw, 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:root[data-wall-theme="dark"] .android-update-dialog {
+  --panel: #312a25;
+  --ink: #f8eee3;
+  --line: #584940;
+  --muted: #c6b7a8;
+  --control-ink: var(--ink);
+  --control-focus: #e6a08a;
+  --control-hover: #48392f;
+}
+
+.android-update-settings dl { margin-block: 8px; }
+.android-update-settings dl div { display: flex; gap: .75rem; justify-content: space-between; }
+.android-update-settings dt { color: var(--muted); }
+.android-update-settings dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.android-update-version { font-weight: 650; }
+.android-update-status, .android-update-help { color: var(--muted); }
+.android-update-status[role="alert"] { color: inherit; }
+.android-update-notes h3 { margin-block: 12px 4px; font-weight: 650; }
+.android-update-notes ul { list-style: disc; padding-inline-start: 20px; margin-block: 4px 12px; overflow-wrap: anywhere; }
+.android-update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 12px; }
+.android-update-actions button { min-height: 44px; }
+.android-update-progress { display: grid; gap: 4px; margin-block: 8px; color: var(--muted); }
+.android-update-progress progress { width: 100%; accent-color: var(--accent); }

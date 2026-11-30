@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application android:name=".WallflowApplication" android:label="WALLFLOW"
         android:icon="@mipmap/wallflow_launcher" android:allowBackup="false"
@@ -29,6 +30,7 @@
             android:taskAffinity="${applicationId}.widgetcapture" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize|stateAlwaysHidden"
             android:theme="@style/WallflowWidgetComposerTheme" />
+        <receiver android:name=".ApkUpdateInstallReceiver" android:exported="false" />
         <receiver android:name=".CaptureWidget" android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

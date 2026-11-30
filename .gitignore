@@ -66,6 +66,7 @@ wallflow-browser-export.json
 native/android/.gradle/
 native/android/**/build/
 native/android/local.properties
+**/wallflow-signing.properties
 *.jks
 *.keystore
 native/ios/Local.xcconfig

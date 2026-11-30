@@ -16,6 +16,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
@@ -49,6 +50,9 @@ class WorkspaceActivity : Activity() {
     private lateinit var splash: LinearLayout
     private var web: WebView? = null
     private var page: JavaScriptReplyProxy? = null
+    private var stopObservingUpdates: (() -> Unit)? = null
+    private var resumed = false
+    private val checkForUpdate = Runnable { if (resumed) app.apkUpdates.check(manual = false) }
     private var stopObserving: (() -> Unit)? = null
     private var seenOwner: String? = null
     private var pageOwner: String? = null
@@ -108,12 +112,17 @@ class WorkspaceActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         web?.onResume()
+        if (stopObservingUpdates != null) app.apkUpdates.onResume()
+        root.postDelayed(checkForUpdate, 2_500)
         event("resume")
         sendPermission()
     }
 
     override fun onPause() {
+        resumed = false
+        root.removeCallbacks(checkForUpdate)
         web?.onPause()
         super.onPause()
     }
@@ -126,6 +135,7 @@ class WorkspaceActivity : Activity() {
     }
 
     override fun onDestroy() {
+        stopObservingUpdates?.invoke()
         importing = null
         permissionReply = null
         exporting = null
@@ -295,6 +305,28 @@ class WorkspaceActivity : Activity() {
             }
             "export" -> saveBackup(request) { reply(it, JSONObject.NULL) }
             "import" -> openBackup(request.optInt("limit"), reply)
+            "update-state" -> {
+                if (stopObservingUpdates == null) {
+                    stopObservingUpdates = app.apkUpdates.observe { state -> event("apk-update") { put("state", state) } }
+                }
+                reply(true, app.apkUpdates.snapshot())
+            }
+            "update-check" -> { app.apkUpdates.check(manual = true); reply(true, JSONObject.NULL) }
+            "update-later" -> { app.apkUpdates.later(); reply(true, JSONObject.NULL) }
+            "update-download" -> { if (resumed) app.apkUpdates.startDownload(); reply(resumed, JSONObject.NULL) }
+            "update-cancel" -> { app.apkUpdates.cancel(); reply(true, JSONObject.NULL) }
+            "update-install" -> {
+                if (resumed) app.apkUpdates.startInstall { intent ->
+                    resumed && !isFinishing && !isDestroyed && runCatching { startActivity(intent) }.isSuccess
+                }
+                reply(resumed, JSONObject.NULL)
+            }
+            "update-permission" -> {
+                val allowed = resumed && runCatching {
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", packageName, null)))
+                }.isSuccess
+                reply(allowed, JSONObject.NULL)
+            }
             "request-notifications" -> requestNotifications(reply)
             "notification" -> showNotification(request.optString("tag"), request.optString("title"))
             else -> reply(false, JSONObject.NULL)

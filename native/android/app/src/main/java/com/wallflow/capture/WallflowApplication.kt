@@ -26,6 +26,7 @@ internal data class ScreenState(
 internal enum class SignInDestination { CAPTURE, WORKSPACE }
 
 class WallflowApplication : Application() {
+    internal val apkUpdates by lazy { ApkUpdates(this) }
     internal val project = BuildConfig.SUPABASE_URL
     internal val host = BuildConfig.WEB_HOST
     private val backend by lazy { Supabase(project, BuildConfig.SUPABASE_KEY, host) }

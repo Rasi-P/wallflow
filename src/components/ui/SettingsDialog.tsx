@@ -5,6 +5,7 @@ import { useWallStore } from '../../stores/wallStore'
 import { Modal } from './Modal'
 import { AppearanceSettings } from './AppearanceSettings'
 import { InstallWallflow } from '../../pwa/PwaControls'
+import { AndroidUpdateSettings } from '../../native/androidUpdates'
 import { useLinkedBoard } from '../../stores/linkedBoard'
 import { getUiThemePreference, setUiThemePreference } from '../../utils/uiTheme'
 
@@ -38,6 +39,7 @@ export function SettingsDialog({ account, onSignIn, onSignOut, mobile }: {
           startTutorial()
         }}><Compass size={16} /> Start walkthrough</button>
         <InstallWallflow />
+        <AndroidUpdateSettings />
         {account && <section className="settings-account" aria-label="Google account">
           <h3>Google account</h3>
           <p>{account.email ?? account.displayName ?? 'Signed in with Google'}</p>

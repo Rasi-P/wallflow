@@ -36,9 +36,11 @@ test('Vercel sets OAuth, worker and platform association headers', () => {
 })
 
 
-test('the public Android association binds the WALLFLOW package to its debug signing certificate', () => {
+test('the public Android association binds the WALLFLOW package to its debug and pinned release certificates', () => {
   const associationPath = '/.well-known/assetlinks.json'
   const association = JSON.parse(readFileSync(new URL('../public' + associationPath, import.meta.url), 'utf8'))
+  const releaseFingerprint = readFileSync(new URL('../native/android/release-signing.sha256', import.meta.url), 'utf8').trim()
+  assert.match(releaseFingerprint, /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/)
   assert.deepEqual(association, [{
     relation: ['delegate_permission/common.handle_all_urls'],
     target: {
@@ -46,9 +48,11 @@ test('the public Android association binds the WALLFLOW package to its debug sig
       package_name: 'com.wallflow.capture',
       sha256_cert_fingerprints: [
         '1C:F2:A1:05:4F:4E:1D:C6:5B:13:5D:E1:3E:F9:35:4D:87:B6:1C:FF:23:7B:CA:4D:61:EE:D5:80:51:43:40:45',
+        releaseFingerprint,
       ],
     },
   }])
+  assert.equal(new Set(association[0].target.sha256_cert_fingerprints).size, 2)
   assert.ok(config.rewrites.every(({ source }: { source: string }) => source !== associationPath))
 })
 

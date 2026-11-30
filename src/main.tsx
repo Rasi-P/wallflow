@@ -9,6 +9,7 @@ import { rememberCaptureLink } from './pwa/captureLink'
 import { PwaUpdates } from './pwa/PwaControls'
 import SupabaseGate from './app/SupabaseGate.tsx'
 import { androidWorkspaceBridge, isAndroidWorkspace } from './native/androidWorkspace'
+import { AndroidUpdateProvider } from './native/androidUpdates'
 import { installUiTheme } from './utils/uiTheme'
 import { installVisibleViewport } from './utils/visibleViewport'
 
@@ -18,7 +19,7 @@ installVisibleViewport()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <SupabaseGate />
+    <AndroidUpdateProvider><SupabaseGate /></AndroidUpdateProvider>
     {!isAndroidWorkspace() && <PwaUpdates />}
   </StrictMode>,
 )
